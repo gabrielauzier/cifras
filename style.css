@@ -131,7 +131,10 @@ input:focus-visible,
   display: flex;
   align-items: stretch;
   overflow-x: auto;
-  overflow-y: hidden;
+  /* Com as faixas de altura fixa, em janela baixa a última corda fica abaixo da
+     borda; rolar verticalmente é melhor do que cortá-la. O trilho acompanha,
+     porque gruda só na esquerda. */
+  overflow-y: auto;
   scrollbar-color: var(--linha-forte) var(--fundo);
 }
 
@@ -153,6 +156,12 @@ input:focus-visible,
   color: var(--texto-fraco);
 }
 
+/* Nenhuma faixa de altura fixa pode encolher, dos dois lados da pista. Em
+   janela baixa o flex espremia umas e outras não — o cabeçalho do trecho de um
+   lado, a faixa da cifra do outro — e a tablatura saía um degrau abaixo dos
+   nomes das cordas. Encolhendo ninguém, os dois lados continuam na mesma
+   altura, e o que não couber é cortado embaixo, igual para os dois. */
+.trilho__faixa, .folga > div, .trecho__cabecalho, .bloco__diagrama, .bloco__cifra { flex-shrink: 0; }
 .trilho__faixa { display: flex; align-items: center; justify-content: center; }
 .trilho__faixa > span { writing-mode: vertical-rl; transform: rotate(180deg); }
 .trilho__faixa--trecho { height: var(--altura-trecho); border-bottom: 1px solid var(--linha); }
@@ -1347,7 +1356,6 @@ input:focus-visible,
   .app--tocando .topo { display: none; }
 
   /* Se ainda assim não couber, a pista rola também na vertical */
-  .pista { overflow-y: auto; }
 
   .trecho__cabecalho { padding: 0 20px; gap: 10px; }
   .trecho__nome h2 { margin: 0; font-size: 15px; }
