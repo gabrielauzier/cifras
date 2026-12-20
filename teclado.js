@@ -31,7 +31,7 @@ window.Teclado = (function () {
   const teclaPorMidi = new Map();
   const geometria = new Map();
 
-  /* ---------- Som: um sintetizador simples feito com a Web Audio API ---------- */
+  /* ---------- Som: gravações de piano, com um sintetizador simples de reserva ---------- */
 
   const botaoMudo = document.getElementById('mudo');
   const campoVolume = document.getElementById('volume');
@@ -58,15 +58,81 @@ window.Teclado = (function () {
       limitador.connect(audio.destination);
     }
     if (audio.state === 'suspended') audio.resume();
+    prepararAmostras();
   }
 
   function aplicarVolume() {
     if (saida) saida.gain.setTargetAtTime(volumeAtual(), audio.currentTime, 0.02);
   }
 
-  /* Toca uma nota: ataque rápido, queda até um nível de sustentação e soltura no fim. */
+  /*
+   * Piano gravado. O arquivo sons/piano.js tem uma gravação por tecla e pesa alguns
+   * megabytes, então só é baixado quando o som é ligado pela primeira vez. Enquanto
+   * ele não chega, ou se faltar, as notas saem pelo sintetizador.
+   */
+  const amostras = new Map();     // midi -> gravação pronta para tocar
+  const decodificando = new Set();
+  let pedidoDoPiano = null;
+
+  function carregarPiano() {
+    if (!pedidoDoPiano) {
+      pedidoDoPiano = new Promise((resolver) => {
+        if (window.SONS && window.SONS.piano) { resolver(true); return; }
+        const script = document.createElement('script');
+        script.src = 'sons/piano.js';
+        script.onload = () => resolver(Boolean(window.SONS && window.SONS.piano));
+        script.onerror = () => resolver(false);
+        document.head.appendChild(script);
+      });
+    }
+    return pedidoDoPiano;
+  }
+
+  /* Prepara as gravações das teclas que a música usa. */
+  function prepararAmostras() {
+    if (!audio) return;
+    carregarPiano().then((ok) => {
+      if (!ok) return;
+      const banco = window.SONS.piano.notas;
+      new Set(notas.map((n) => n.midi)).forEach((midi) => {
+        if (amostras.has(midi) || decodificando.has(midi) || !banco[midi]) return;
+        decodificando.add(midi);
+        const binario = atob(banco[midi]);
+        const bytes = new Uint8Array(binario.length);
+        for (let i = 0; i < binario.length; i++) bytes[i] = binario.charCodeAt(i);
+        // A forma com funções de retorno funciona também em versões antigas do Safari.
+        audio.decodeAudioData(bytes.buffer, (gravacao) => amostras.set(midi, gravacao), () => {});
+      });
+    });
+  }
+
+  /* Toca a gravação da tecla. Devolve false quando ela ainda não está pronta. */
+  function tocarAmostra(midi, segundos) {
+    const gravacao = amostras.get(midi);
+    if (!gravacao) return false;
+    const agora = audio.currentTime;
+    const fim = agora + Math.max(0.12, segundos);
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(0.75, agora);
+    // O piano decai sozinho; ao soltar a tecla, o som morre depressa, como com o abafador.
+    envelope.gain.setTargetAtTime(0.0001, fim, 0.09);
+    envelope.connect(saida);
+    const fonte = audio.createBufferSource();
+    fonte.buffer = gravacao;
+    fonte.connect(envelope);
+    fonte.start(agora);
+    fonte.stop(fim + 0.6);
+    const voz = { envelope, osciladores: [fonte] };
+    vozes.add(voz);
+    fonte.onended = () => { vozes.delete(voz); envelope.disconnect(); };
+    return true;
+  }
+
+  /* Toca uma nota: a gravação de piano, se estiver pronta, ou o sintetizador. */
   function tocarNota(midi, segundos) {
     if (!audio) return;
+    if (tocarAmostra(midi, segundos)) return;
+    // Sintetizador: ataque rápido, queda até um nível de sustentação e soltura no fim.
     const agora = audio.currentTime;
     const fim = agora + Math.max(0.08, segundos);
     const frequencia = 440 * Math.pow(2, (midi - 69) / 12);
@@ -224,6 +290,8 @@ window.Teclado = (function () {
     notas = window.Dedilhado.calcular(lerNotas(musica));
     montarTeclas(Math.min(...notas.map((n) => n.midi)), Math.max(...notas.map((n) => n.midi)));
     window.Partitura.montar(musica, notas);
+    carregarPiano();    // começa a baixar o piano ao abrir a tela, para estar pronto no play
+    prepararAmostras(); // se o som já foi ligado, prepara as teclas da música nova
     mostrarModo(modoDoEndereco());
     const compassos = musica.maos.direita.length;
     totalPassos = compassos * passosPorCompasso;

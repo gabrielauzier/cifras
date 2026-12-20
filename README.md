@@ -27,6 +27,9 @@ O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`.
 | `acordes.js` | Dicionário de formas de acorde para os diagramas |
 | `teclado.js` | Tela de teclado: notas descendo, som e mãos |
 | `dedilhado.js` | Cálculo do dedo sugerido para cada nota |
+| `partitura.js` | Modo partitura da tela de teclado |
+| `notacao.js` | Conversão das notas para notação e exportação em MusicXML |
+| `sons/` | Gravações de piano, carregadas quando o som é ligado |
 | `musicas/` | Um arquivo por música e por instrumento |
 | `pesquisa/` | Material de base sobre dedilhado de teclado |
 
@@ -53,5 +56,6 @@ O dedo sugerido segue o modelo ergonômico de Parncutt e colegas (1997), com ext
 
 ## Origem do material
 
+- O som de piano vem do banco FluidR3_GM, na versão convertida pelo projeto [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts), de Benjamin Gleitzman. Os sons são distribuídos sob a licença [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/).
 - Os arranjos de violão seguem as videoaulas do Cifra Club.
 - As notas de teclado de All of Me foram extraídas do tutorial do canal PHianonize.
