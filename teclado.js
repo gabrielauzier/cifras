@@ -8,8 +8,6 @@ window.Teclado = (function () {
 
   const NOMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const PRETAS = [1, 3, 6, 8, 10];
-  const PRIMEIRA = 41;      // Fá 2
-  const ULTIMA = 84;        // Dó 6
   const PX_POR_PASSO = 40;  // altura de um passo (meio tempo) no rolo
   const ESPERA = 8;         // passos vazios antes da primeira nota
 
@@ -142,11 +140,30 @@ window.Teclado = (function () {
     return (parseInt(partes[2], 10) + 1) * 12 + NOMES.indexOf(partes[1]);
   }
 
-  /* Desenha as teclas uma vez e guarda a posição de cada uma, em porcentagem. */
-  function montarTeclas() {
+  /*
+   * Desenha só a faixa de teclas que a música usa, para cada tecla ficar o mais
+   * larga possível, e guarda a posição de cada uma, em porcentagem.
+   */
+  function montarTeclas(maisGrave, maisAguda) {
+    // A faixa começa e termina em tecla branca, com pelo menos duas oitavas.
+    let primeira = PRETAS.includes(maisGrave % 12) ? maisGrave - 1 : maisGrave;
+    let ultima = PRETAS.includes(maisAguda % 12) ? maisAguda + 1 : maisAguda;
+    while (ultima - primeira < 24) {
+      primeira -= PRETAS.includes((primeira - 1) % 12) ? 2 : 1;
+      if (ultima - primeira < 24) ultima += PRETAS.includes((ultima + 1) % 12) ? 2 : 1;
+    }
+
+    teclasEl.textContent = '';
+    rolo.querySelectorAll('.rolo__guia').forEach((guia) => guia.remove());
+    teclaPorMidi.clear();
+    geometria.clear();
+    acesas = new Map();
+    teclasEl.setAttribute('aria-label', 'Teclado, de ' + NOMES[primeira % 12] + (Math.floor(primeira / 12) - 1)
+      + ' a ' + NOMES[ultima % 12] + (Math.floor(ultima / 12) - 1));
+
     const lista = [];
     let brancas = 0;
-    for (let midi = PRIMEIRA; midi <= ULTIMA; midi++) {
+    for (let midi = primeira; midi <= ultima; midi++) {
       const preta = PRETAS.includes(midi % 12);
       lista.push({ midi, preta, indice: brancas });
       if (!preta) brancas++;
@@ -202,10 +219,10 @@ window.Teclado = (function () {
 
   function montar(musica) {
     pausar();
-    if (!teclaPorMidi.size) montarTeclas();
     dados = musica;
     passosPorCompasso = musica.temposPorCompasso * musica.passosPorTempo;
     notas = window.Dedilhado.calcular(lerNotas(musica));
+    montarTeclas(Math.min(...notas.map((n) => n.midi)), Math.max(...notas.map((n) => n.midi)));
     const compassos = musica.maos.direita.length;
     totalPassos = compassos * passosPorCompasso;
 
@@ -349,6 +366,22 @@ window.Teclado = (function () {
     botaoDedos.setAttribute('aria-pressed', String(mostrar));
     palco.classList.toggle('palco--dedos', mostrar);
   });
+
+  // No toque, arrastar o dedo para baixo avança a música, como puxar as notas.
+  let toqueY = null;
+  rolo.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' || !dados) return;
+    toqueY = e.clientY;
+    rolo.setPointerCapture(e.pointerId);
+  });
+  rolo.addEventListener('pointermove', (e) => {
+    if (toqueY === null) return;
+    irPara(passo + (e.clientY - toqueY) / PX_POR_PASSO);
+    toqueY = e.clientY;
+  });
+  const soltarToque = () => { toqueY = null; };
+  rolo.addEventListener('pointerup', soltarToque);
+  rolo.addEventListener('pointercancel', soltarToque);
 
   campoPosicao.addEventListener('input', () => {
     if (dados) irPara(parseInt(campoPosicao.value, 10) * passosPorCompasso);

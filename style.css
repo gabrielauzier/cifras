@@ -650,3 +650,115 @@ input:focus-visible,
   .trecho__cabecalho { padding: 0 20px; }
   .frase__tab { padding: 16px 20px; }
 }
+
+/* Botão de tela cheia: só aparece onde o navegador permite */
+
+.botao--icone { width: 44px; padding: 0; justify-content: center; }
+.botao--icone .icone-sair { display: none; }
+.botao--icone[aria-pressed="true"] .icone-entrar { display: none; }
+.botao--icone[aria-pressed="true"] .icone-sair { display: block; }
+
+/* Respeita o recorte da tela e a barra de gestos em celulares */
+.app {
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+}
+
+/* O rolo de notas é arrastado com o dedo, então o navegador não deve rolar a página */
+.rolo { touch-action: none; }
+
+/* ---------- Modo compacto: telas estreitas (celular em pé) ou baixas (celular deitado) ---------- */
+
+@media (max-width: 760px), (max-height: 600px) {
+  .topo { padding: 6px 12px; gap: 6px 8px; }
+  .topo__titulo { flex: 1 1 110px; }
+  .topo__titulo h1 { margin: 0; font-size: 16px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .topo__titulo p { display: none; }
+  .seletor span { display: none; }
+  .seletor select { min-height: 38px; max-width: 42vw; padding: 0 8px; font-size: 13px; }
+  .instrumentos { padding: 3px; }
+  .instrumentos button { min-height: 32px; padding: 0 10px; font-size: 13px; }
+  .botao { min-height: 38px; padding: 0 10px; font-size: 13px; }
+  .botao--icone { width: 38px; padding: 0; }
+
+  /* Os atalhos de trecho ficam numa linha só, que rola para os lados */
+  .trechos { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  .trechos::-webkit-scrollbar { display: none; }
+  .trechos button { flex: 0 0 auto; min-height: 34px; padding: 0 12px; font-size: 13px; }
+
+  .rodape { display: none; }
+  .controle { bottom: 12px; }
+
+  .palco__barra { padding: 6px 12px; gap: 6px 12px; }
+  .palco__legenda { display: none; }
+  .palco__posicao { flex: 1 1 200px; gap: 10px; }
+  .som input { display: none; }
+  .controle--embutido input[type="range"] { display: none; }
+}
+
+/* ---------- Telas baixas: cada faixa encolhe para a tablatura caber ---------- */
+
+@media (max-height: 600px) {
+  :root {
+    --altura-trecho: 38px;
+    --altura-acordes: 70px;
+    --altura-cifra: 50px;
+    --topo-cordas: 44px;   /* 6 de respiro + 18 da nota + 20 do acorde */
+    --folga: clamp(60px, 18vw, 220px);
+  }
+
+  .app { min-height: 0; }
+  .trilho { font-size: 9px; letter-spacing: 0.08em; }
+
+  /* A caixa de rolagem vai para o canto de cima, sobre a faixa do trecho,
+     para não cobrir as cordas graves da tablatura */
+  .controle:not(.controle--embutido) {
+    top: calc(env(safe-area-inset-top) + 2px);
+    bottom: auto;
+    left: auto;
+    right: calc(env(safe-area-inset-right) + 8px);
+    transform: none;
+    padding: 1px 6px;
+    gap: 2px;
+    border-radius: 12px;
+  }
+  .controle:not(.controle--embutido) button { width: 34px; height: 32px; }
+  .controle:not(.controle--embutido) input[type="range"] { flex: 0 1 90px; width: 90px; min-width: 60px; height: 32px; }
+  .controle__valor { min-width: 44px; font-size: 12px; }
+
+  /* Durante a reprodução, o topo some para sobrar altura */
+  .app--tocando .topo { display: none; }
+
+  /* Se ainda assim não couber, a pista rola também na vertical */
+  .pista { overflow-y: auto; }
+
+  .trecho__cabecalho { padding: 0 20px; gap: 10px; }
+  .trecho__nome h2 { margin: 0; font-size: 15px; }
+  .trecho__nome p { display: none; }
+
+  .diagrama { width: 45px; height: 64px; }
+  .bloco--acorde { min-width: 52px; }
+  .bloco__cifra, .frase__cifra { font-size: 13px; line-height: 1.4; }
+
+  .bloco__tab { min-height: 0; padding-top: 6px; }
+  .bloco__nota { height: 14px; margin-bottom: 4px; font-size: 11px; }
+  .tab__acorde { height: 20px; }
+  .tab__casa, .tab__corda { height: 22px; }
+  .tab__casa span { font-size: 14px; }
+  .tab__seta { height: 18px; font-size: 14px; }
+  .trilho__faixa--tab { min-height: 0; }
+  .trilho__faixa--tab > span { display: none; }
+
+  .frase__tab { min-height: 0; padding: 8px 20px; gap: 6px; }
+  .batidas { padding-top: 4px; gap: 14px; }
+  .batida { padding: 8px 12px; gap: 6px; }
+  .batida__setas span { width: 20px; font-size: 24px; }
+
+  /* Teclado: mais altura para as notas, sem as mãos */
+  .rolo { min-height: 90px; }
+  .teclas { flex-basis: clamp(64px, 24vh, 120px); }
+  .tecla--branca { padding-bottom: 3px; font-size: 9px; }
+  .maos, .palco--dedos .maos { display: none; }
+  .palco__posicao input { min-width: 60px; }
+  .alternar { min-height: 32px; padding: 0 10px; }
+  .som__mudo, .controle--embutido button { width: 38px; height: 38px; }
+}

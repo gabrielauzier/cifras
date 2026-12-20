@@ -313,7 +313,7 @@
     secoes = [];
     atalhos = [];
 
-    document.title = musica.titulo + ' · Cifra horizontal';
+    document.title = musica.titulo + ' · Cifras';
     document.getElementById('titulo').textContent = musica.titulo;
     musicaAtual = musica;
 
@@ -445,6 +445,8 @@
   }
 
   function iniciar() {
+    // Em telas baixas, o CSS usa esta classe para esconder o topo enquanto toca.
+    document.querySelector('.app').classList.add('app--tocando');
     if (instrumento === 'teclado') {
       window.Teclado.tocar();
       tocando = true;
@@ -462,6 +464,7 @@
   }
 
   function pausar() {
+    document.querySelector('.app').classList.remove('app--tocando');
     tocando = false;
     window.Teclado.pausar();
     cancelAnimationFrame(quadro);
@@ -490,6 +493,35 @@
   document.getElementById('mais-rapido').addEventListener('click', () => definirVelocidade(velocidade + VEL_PASSO));
 
   definirVelocidade(1);
+
+  /* ---------- Tela cheia ---------- */
+
+  // O iPhone não permite tela cheia para páginas; lá, o caminho é instalar o site
+  // pela opção "Adicionar à Tela de Início". O botão só aparece onde funciona.
+  const botaoTelaCheia = document.getElementById('tela-cheia');
+  const raizDaPagina = document.documentElement;
+  const pedirTelaCheia = raizDaPagina.requestFullscreen || raizDaPagina.webkitRequestFullscreen;
+  const emTelaCheia = () => Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+
+  if (pedirTelaCheia && (document.fullscreenEnabled || document.webkitFullscreenEnabled)) {
+    botaoTelaCheia.hidden = false;
+    botaoTelaCheia.addEventListener('click', () => {
+      if (emTelaCheia()) {
+        (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+        return;
+      }
+      Promise.resolve(pedirTelaCheia.call(raizDaPagina)).then(() => {
+        // Deitar a tela só é permitido em tela cheia, e nem todo aparelho aceita.
+        if (screen.orientation && screen.orientation.lock) screen.orientation.lock('landscape').catch(() => {});
+      }).catch(() => {});
+    });
+    const aoMudar = () => {
+      botaoTelaCheia.setAttribute('aria-pressed', String(emTelaCheia()));
+      botaoTelaCheia.setAttribute('aria-label', emTelaCheia() ? 'Sair da tela cheia' : 'Tela cheia');
+    };
+    document.addEventListener('fullscreenchange', aoMudar);
+    document.addEventListener('webkitfullscreenchange', aoMudar);
+  }
 
   /* ---------- Repertório: a música escolhida fica no endereço, depois do # ---------- */
 
