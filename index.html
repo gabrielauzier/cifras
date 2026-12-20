@@ -21,11 +21,14 @@
 <body>
   <div class="app">
     <header class="topo">
+      <button type="button" class="botao botao--icone" id="voltar" aria-label="Voltar para a lista de músicas" hidden>
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"></path></svg>
+      </button>
       <div class="topo__titulo">
         <h1 id="titulo"></h1>
         <p id="subtitulo"></p>
       </div>
-      <label class="seletor">
+      <label class="seletor" id="seletor-caixa">
         <span>Música</span>
         <select id="seletor-musica"></select>
       </label>
@@ -44,6 +47,16 @@
       </button>
       <nav class="trechos" id="nav" aria-label="Trechos da música"></nav>
     </header>
+
+    <!-- Página inicial: a lista de músicas, com filtro por instrumento -->
+    <main class="inicio" id="inicio" hidden>
+      <div class="inicio__filtro">
+        <span class="inicio__rotulo">Instrumento</span>
+        <div class="inicio__chips" id="inicio-chips" role="group" aria-label="Filtrar por instrumento"></div>
+        <span class="inicio__resumo" id="inicio-resumo" aria-live="polite"></span>
+      </div>
+      <ul class="lista" id="inicio-lista"></ul>
+    </main>
 
     <main class="pista" id="pista" tabindex="0" aria-label="Cifra e tablatura em linha">
       <div class="trilho" aria-hidden="true">
@@ -254,6 +267,11 @@
       </button>
     </div>
 
+    <footer class="rodape" id="rodape-inicio" hidden>
+      <span>Toque no instrumento para abrir a música nele.</span>
+      <span>O filtro mostra só as músicas que já têm aquele instrumento.</span>
+      <span id="rodape-inicio-icones">Os ícones são violão, teclado e voz, na mesma ordem em todas as linhas.</span>
+    </footer>
     <footer class="rodape" id="rodape-violao">
       <span>Role o mouse ou use as setas ← → do teclado para avançar na música.</span>
       <span>h = hammer-on · p = pull-off · ↓ para baixo · ↑ para cima</span>

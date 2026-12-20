@@ -385,6 +385,10 @@
   /* Mostra a tela do instrumento pedido, se a música tiver uma versão para ele. */
   function mostrarInstrumento(qual) {
     pausar();
+    inicio.hidden = true;
+    rodapeInicio.hidden = true;
+    seletorCaixa.hidden = false;
+    botaoVoltar.hidden = false;
     const teclado = tecladoDe(musicaAtual);
     const voz = vozDe(musicaAtual);
     instrumento = qual === 'teclado' && teclado ? 'teclado' : qual === 'voz' && voz ? 'voz' : 'violao';
@@ -761,6 +765,139 @@
     document.addEventListener('webkitfullscreenchange', aoMudar);
   }
 
+  /* ---------- Página inicial: a lista de músicas, com filtro por instrumento ---------- */
+
+  const inicio = document.getElementById('inicio');
+  const listaInicio = document.getElementById('inicio-lista');
+  const chipsInicio = document.getElementById('inicio-chips');
+  const resumoInicio = document.getElementById('inicio-resumo');
+  const rodapeInicio = document.getElementById('rodape-inicio');
+  const botaoVoltar = document.getElementById('voltar');
+  const seletorCaixa = document.getElementById('seletor-caixa');
+
+  // Cada instrumento com o seu ícone, desenhado em um traço só.
+  const INSTRUMENTOS = [
+    { id: 'violao', nome: 'Violão', desenho: 'M21 3.5l-3.4 3.4 M12.6 11.4L17 7 M15 15a6 6 0 1 1-12 0 6 6 0 0 1 12 0 M10.6 15a1.6 1.6 0 1 1-3.2 0 1.6 1.6 0 0 1 3.2 0' },
+    { id: 'teclado', nome: 'Teclado', desenho: 'M2.5 7.5h19v9h-19z M7.5 7.5v5.5 M12 7.5v5.5 M16.5 7.5v5.5' },
+    { id: 'voz', nome: 'Voz', desenho: 'M12 3.5a2.6 2.6 0 0 1 2.6 2.6v4.3a2.6 2.6 0 0 1-5.2 0V6.1A2.6 2.6 0 0 1 12 3.5z M5.5 11a6.5 6.5 0 0 0 13 0 M12 17.5v3' }
+  ];
+  const DESENHO_TODOS = 'M4 7h16 M4 12h16 M4 17h16';
+  let linhasDaLista = [];
+
+  function icone(desenho, tamanho) {
+    const no = document.createElementNS(SVG, 'svg');
+    Object.entries({ viewBox: '0 0 24 24', width: tamanho, height: tamanho, fill: 'none', stroke: 'currentColor',
+      'stroke-width': '1.7', 'stroke-linecap': 'round', 'stroke-linejoin': 'round', 'aria-hidden': 'true' })
+      .forEach(([k, v]) => no.setAttribute(k, v));
+    const traco = document.createElementNS(SVG, 'path');
+    traco.setAttribute('d', desenho);
+    no.appendChild(traco);
+    return no;
+  }
+
+  /* Os instrumentos que a música já tem: o violão vem dos trechos, os outros dos arquivos próprios. */
+  function instrumentosDe(musica) {
+    const tem = [];
+    if (musica.trechos && musica.trechos.length) tem.push('violao');
+    if (tecladoDe(musica)) tem.push('teclado');
+    if (vozDe(musica)) tem.push('voz');
+    return tem;
+  }
+
+  function montarInicio() {
+    [{ id: 'todos', nome: 'Todos', desenho: DESENHO_TODOS }].concat(INSTRUMENTOS).forEach((opcao) => {
+      const botao = el('button');
+      botao.type = 'button';
+      botao.dataset.filtro = opcao.id;
+      // No celular o nome some e fica só o ícone, então o rótulo vai por extenso aqui.
+      botao.setAttribute('aria-label', opcao.id === 'todos' ? 'Mostrar todas as músicas' : 'Mostrar só as músicas com ' + opcao.nome.toLowerCase());
+      botao.appendChild(icone(opcao.desenho, 17));
+      botao.appendChild(el('span', 'chip__nome', opcao.nome));
+      chipsInicio.appendChild(botao);
+    });
+
+    linhasDaLista = MUSICAS.map((musica) => {
+      const tem = instrumentosDe(musica);
+      const item = el('li', 'lista__item');
+      const esquerda = el('div', 'lista__musica');
+      const numero = el('span', 'lista__numero');
+      numero.setAttribute('aria-hidden', 'true');
+      const texto = el('div', 'lista__texto');
+      const titulo = el('a', 'lista__titulo', musica.titulo);
+      titulo.href = '#' + musica.id;
+      texto.appendChild(titulo);
+      texto.appendChild(el('span', 'lista__artista', musica.artista));
+      esquerda.appendChild(numero);
+      esquerda.appendChild(texto);
+      item.appendChild(esquerda);
+
+      const botoes = el('div', 'lista__instrumentos');
+      const links = {};
+      tem.forEach((id) => {
+        const dados = INSTRUMENTOS.find((x) => x.id === id);
+        const link = el('a', 'inst');
+        link.href = '#' + musica.id + (id === 'violao' ? '' : '/' + id);
+        link.setAttribute('aria-label', musica.titulo + ', ' + dados.nome);
+        link.appendChild(icone(dados.desenho, 16));
+        link.appendChild(el('span', 'inst__nome', dados.nome));
+        botoes.appendChild(link);
+        links[id] = link;
+      });
+      item.appendChild(botoes);
+      listaInicio.appendChild(item);
+      return { tem, item, numero, links };
+    });
+    filtrarInicio('todos');
+  }
+
+  /* Deixa na lista só as músicas que têm o instrumento, e marca o botão dele em cada linha. */
+  function filtrarInicio(qual) {
+    chipsInicio.querySelectorAll('button').forEach((botao) => {
+      botao.setAttribute('aria-pressed', String(botao.dataset.filtro === qual));
+    });
+    let visiveis = 0;
+    linhasDaLista.forEach((linha) => {
+      const mostra = qual === 'todos' || linha.tem.indexOf(qual) >= 0;
+      linha.item.hidden = !mostra;
+      if (mostra) linha.numero.textContent = String(++visiveis).padStart(2, '0');
+      Object.keys(linha.links).forEach((id) => linha.links[id].classList.toggle('inst--marcado', id === qual));
+    });
+    const quantas = visiveis === 1 ? '1 música' : visiveis + ' músicas';
+    const instrumento = INSTRUMENTOS.find((x) => x.id === qual);
+    resumoInicio.textContent = quantas + (instrumento ? ' · só com ' + instrumento.nome.toLowerCase() : ' · todos os instrumentos');
+  }
+
+  chipsInicio.addEventListener('click', (e) => {
+    const botao = e.target.closest('button[data-filtro]');
+    if (botao) filtrarInicio(botao.dataset.filtro);
+  });
+
+  /* A lista no lugar das telas de tocar: é o que aparece quando o endereço não tem música. */
+  function mostrarInicio() {
+    pausar();
+    inicio.hidden = false;
+    pista.hidden = true;
+    palco.hidden = true;
+    canto.hidden = true;
+    nav.hidden = true;
+    instrumentos.hidden = true;
+    seletorCaixa.hidden = true;
+    botaoVoltar.hidden = true;
+    botaoRolagem.hidden = true;
+    botaoSom.hidden = true;
+    botaoTimbre.hidden = true;
+    controle.hidden = true;
+    rodapeInicio.hidden = false;
+    document.getElementById('rodape-violao').hidden = true;
+    document.getElementById('rodape-teclado').hidden = true;
+    document.getElementById('rodape-voz').hidden = true;
+    document.getElementById('titulo').textContent = 'Cifras';
+    document.getElementById('subtitulo').textContent = 'Escolha a música e o instrumento para abrir a tela de tocar.';
+    document.title = 'Cifras';
+  }
+
+  botaoVoltar.addEventListener('click', () => { location.hash = ''; });
+
   /* ---------- Repertório: a música escolhida fica no endereço, depois do # ---------- */
 
   const seletor = document.getElementById('seletor-musica');
@@ -773,12 +910,13 @@
   // O endereço guarda a música e, se for o caso, o instrumento: #all-of-me/teclado, #ressuscita-me/voz
   function lerEndereco() {
     const [id, qual] = decodeURIComponent(location.hash.slice(1)).split('/');
-    return { musica: MUSICAS.find((m) => m.id === id) || MUSICAS[0], instrumento: qual || 'violao' };
+    // Sem música no endereço, a página mostra a lista.
+    return { musica: MUSICAS.find((m) => m.id === id), instrumento: qual || 'violao' };
   }
 
   function mostrarMusicaDoEndereco() {
     const pedido = lerEndereco();
-    if (!pedido.musica) return;
+    if (!pedido.musica) { mostrarInicio(); return; }
     seletor.value = pedido.musica.id;
     if (pedido.musica !== musicaAtual) carregarMusica(pedido.musica);
     mostrarInstrumento(pedido.instrumento);
@@ -795,6 +933,7 @@
     if (!botao) return;
     location.hash = musicaAtual.id + (botao.dataset.instrumento === 'violao' ? '' : '/' + botao.dataset.instrumento);
   });
+  montarInicio();
   window.addEventListener('hashchange', mostrarMusicaDoEndereco);
   mostrarMusicaDoEndereco();
 })();

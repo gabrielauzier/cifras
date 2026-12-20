@@ -715,6 +715,113 @@ input:focus-visible,
 .controle--embutido input[type="range"] { flex: 0 1 140px; width: 140px; }
 .controle--embutido #fechar, .controle--embutido .controle__divisor { display: none; }
 
+/* ---------- Página inicial: lista de músicas ---------- */
+
+.inicio { flex: 1 1 auto; min-height: 0; overflow-y: auto; }
+
+.inicio__filtro {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 16px;
+  padding: 14px 28px;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+  background: var(--painel);
+}
+.inicio__rotulo { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; color: var(--texto-fraco); }
+.inicio__chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.inicio__chips button {
+  height: 38px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 0 15px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 19px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+}
+.inicio__chips button:hover { border-color: var(--destaque); color: var(--destaque); }
+.inicio__chips button[aria-pressed="true"] { border-color: var(--destaque); background: var(--destaque); color: var(--fundo); }
+.inicio__resumo { margin-left: auto; font-size: 13px; color: var(--texto-fraco); }
+/* A legenda dos ícones só faz falta onde os nomes somem, no celular */
+#rodape-inicio-icones { display: none; }
+
+.lista { margin: 0; padding: 10px 28px 20px; list-style: none; }
+.lista__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px 20px;
+  padding: 16px;
+  border-bottom: 1px solid var(--linha);
+  border-radius: 10px;
+}
+.lista__item:hover { background: #1f232a; }
+.lista__musica { display: flex; align-items: center; gap: 16px; min-width: 0; }
+.lista__numero {
+  flex: 0 0 auto;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--linha);
+  color: var(--destaque);
+  font-size: 15px;
+  font-weight: 700;
+}
+.lista__texto { min-width: 0; }
+.lista__titulo { display: block; font-size: 18px; font-weight: 600; letter-spacing: -0.01em; color: var(--texto); text-decoration: none; }
+.lista__titulo:hover { color: var(--destaque); }
+.lista__artista { display: block; margin-top: 2px; font-size: 13px; color: var(--texto-fraco); }
+.lista__instrumentos { display: flex; flex-wrap: wrap; gap: 8px; }
+.inst {
+  height: 40px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  color: var(--texto);
+  font-size: 13px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.inst:hover { border-color: var(--destaque); background: #262a33; color: var(--texto); }
+/* O instrumento do filtro fica marcado em cada linha */
+.inst--marcado { border-color: var(--destaque); background: color-mix(in srgb, var(--destaque) 14%, transparent); color: var(--destaque); }
+
+/* No celular, os botões ficam só com o ícone: o nome iria estourar a largura */
+@media (max-width: 760px) {
+  .inicio__filtro { gap: 10px; padding: 10px 16px 12px; }
+  .inicio__rotulo { display: none; }
+  .inicio__chips { flex: 1 1 100%; gap: 10px; }
+  .inicio__chips button { flex: 1 1 0; justify-content: center; height: 46px; padding: 0; border-radius: 12px; }
+  .inicio__resumo { flex: 1 1 100%; margin-left: 0; font-size: 12px; }
+  .lista { padding: 6px 16px 16px; }
+  .lista__item { flex-wrap: nowrap; gap: 12px; padding: 12px 8px; }
+  .lista__musica { gap: 12px; }
+  .lista__numero { width: 34px; height: 34px; border-radius: 9px; font-size: 13px; }
+  .lista__titulo { font-size: 16px; }
+  .lista__titulo, .lista__artista { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .lista__instrumentos { flex-wrap: nowrap; gap: 6px; }
+  .inst { width: 44px; height: 44px; padding: 0; justify-content: center; }
+  .chip__nome, .inst__nome { display: none; }
+
+  /* O modo compacto esconde os rodapés, mas aqui ele é a legenda dos ícones */
+  #rodape-inicio { display: flex; padding: 10px 16px; }
+  #rodape-inicio-icones { display: inline; }
+  #rodape-inicio span:not(#rodape-inicio-icones) { display: none; }
+}
+
 /* ---------- Tela de voz ---------- */
 
 .canto { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
