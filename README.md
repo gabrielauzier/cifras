@@ -1,0 +1,57 @@
+# Cifras
+
+Site para estudar música em dois instrumentos:
+
+- **Violão:** cifra, diagramas de acorde e tablatura em uma linha contínua, que rola na horizontal.
+- **Teclado:** as notas descem até um teclado fixo, com som, e o site sugere o dedo de cada nota.
+
+Site publicado: https://gabrielauzier.github.io/cifras/
+
+## Como usar
+
+Abra o `index.html` no navegador. Não há instalação, dependências nem etapa de build: é HTML, CSS e JavaScript puros. Só as fontes vêm do Google Fonts.
+
+- Escolha a música no seletor do topo.
+- No violão, a roda do mouse rola a página na horizontal, e o botão "Rolagem" abre a rolagem automática.
+- Em músicas com versão para teclado, o alternador Violão/Teclado troca de tela.
+
+O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`.
+
+## Arquivos
+
+| Arquivo | Conteúdo |
+| --- | --- |
+| `index.html` | Estrutura da página |
+| `style.css` | Visual, com cores e medidas em variáveis no início |
+| `app.js` | Tela de violão, seletor de música e rolagem automática |
+| `acordes.js` | Dicionário de formas de acorde para os diagramas |
+| `teclado.js` | Tela de teclado: notas descendo, som e mãos |
+| `dedilhado.js` | Cálculo do dedo sugerido para cada nota |
+| `musicas/` | Um arquivo por música e por instrumento |
+| `pesquisa/` | Material de base sobre dedilhado de teclado |
+
+## Letras
+
+As letras das músicas não estão neste repositório: são protegidas por direito autoral. Os versos aparecem só com os acordes.
+
+Para estudar com a letra no seu computador, preencha o segundo texto de cada verso nos arquivos de `musicas/`:
+
+```js
+['D                            A', 'a letra deste verso entra aqui'],
+```
+
+O primeiro texto é a linha de acordes, e a posição de cada acorde indica em que ponto da letra ele entra.
+
+## Adicionar uma música
+
+- **Violão:** copie um arquivo de `musicas/`, troque os dados e inclua o `<script>` dele no `index.html`. O formato está explicado no começo de `musicas/ressuscita-me.js`.
+- **Teclado:** o formato está explicado no começo de `musicas/all-of-me-teclado.js`. Cada nota é escrita como `passo:notas:duração`, em um texto por compasso.
+
+## Sobre o dedilhado
+
+O dedo sugerido segue o modelo ergonômico de Parncutt e colegas (1997), com extensões próprias para a mão esquerda e para notas tocadas juntas. É uma sugestão: pianistas experientes divergem entre si. Os detalhes estão em `pesquisa/dedilhado-teclado.md` e no começo de `dedilhado.js`.
+
+## Origem do material
+
+- Os arranjos de violão seguem as videoaulas do Cifra Club.
+- As notas de teclado de All of Me foram extraídas do tutorial do canal PHianonize.

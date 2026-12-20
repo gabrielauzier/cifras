@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cifra horizontal</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <header class="topo">
+      <div class="topo__titulo">
+        <h1 id="titulo"></h1>
+        <p id="subtitulo"></p>
+      </div>
+      <label class="seletor">
+        <span>Música</span>
+        <select id="seletor-musica"></select>
+      </label>
+      <div class="instrumentos" id="instrumentos" role="group" aria-label="Instrumento" hidden>
+        <button type="button" data-instrumento="violao" aria-pressed="true">Violão</button>
+        <button type="button" data-instrumento="teclado" aria-pressed="false">Teclado</button>
+      </div>
+      <button type="button" class="botao" id="botao-rolagem" aria-expanded="false" aria-controls="controle">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
+        Rolagem
+      </button>
+      <nav class="trechos" id="nav" aria-label="Trechos da música"></nav>
+    </header>
+
+    <main class="pista" id="pista" tabindex="0" aria-label="Cifra e tablatura em linha">
+      <div class="trilho" aria-hidden="true">
+        <div class="trilho__faixa trilho__faixa--trecho"><span>Trecho</span></div>
+        <div class="trilho__faixa trilho__faixa--acordes"><span>Acordes</span></div>
+        <div class="trilho__faixa trilho__faixa--cifra"><span>Cifra</span></div>
+        <div class="trilho__faixa trilho__faixa--tab">
+          <div class="trilho__cordas" id="cordas"></div>
+          <span>Tablatura</span>
+        </div>
+      </div>
+      <!-- Folga inicial: dá tempo de ler os primeiros acordes quando a rolagem começa -->
+      <div class="folga" id="folga" aria-hidden="true">
+        <div class="folga__trecho"></div>
+        <div class="folga__acordes"></div>
+        <div class="folga__cifra"></div>
+      </div>
+      <!-- Os trechos da música são montados pelo app.js -->
+    </main>
+
+    <!-- Tela de teclado: as notas descem até o teclado, que fica fixo embaixo -->
+    <main class="palco" id="palco" hidden>
+      <div class="palco__barra">
+        <label class="palco__posicao">
+          <span>Compasso <output id="compasso-atual">1</output> de <span id="compasso-total">1</span></span>
+          <input type="range" id="posicao" min="0" max="0" step="1" value="0">
+        </label>
+        <div class="som" role="group" aria-label="Som">
+          <button type="button" class="som__mudo" id="mudo" aria-pressed="false" aria-label="Silenciar">
+            <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
+            <svg class="icone-mudo" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M16 9.5l5 5"></path><path d="M21 9.5l-5 5"></path></svg>
+          </button>
+          <input type="range" id="volume" aria-label="Volume" min="0" max="100" step="1" value="70">
+        </div>
+        <button type="button" class="alternar" id="dedos" aria-pressed="true">Dedos</button>
+        <div class="palco__legenda">
+          <span><i class="amostra amostra--esquerda" aria-hidden="true"></i>Mão esquerda</span>
+          <span><i class="amostra amostra--direita" aria-hidden="true"></i>Mão direita</span>
+        </div>
+      </div>
+      <div class="rolo" id="rolo" role="img" aria-label="Notas descendo em direção ao teclado">
+        <div class="rolo__notas" id="rolo-notas"></div>
+      </div>
+      <div class="linha-de-toque" aria-hidden="true"></div>
+      <div class="teclas" id="teclas" role="img" aria-label="Teclado, de Fá 2 a Dó 6"></div>
+      <!-- Mãos com os dedos numerados: o dedo da nota que soa fica aceso -->
+      <div class="maos" id="maos">
+        <svg class="mao mao--esquerda" data-mao="esquerda" role="img" aria-label="Mão esquerda: da esquerda para a direita, dedos 5, 4, 3, 2 e 1" viewBox="-30 20 360 310">
+          <g transform="translate(300 0) scale(-1 1)">
+            <rect class="dedo" data-dedo="5" x="228" y="86" width="38" height="150" rx="19" transform="rotate(8 247 226)"></rect>
+            <rect class="dedo" data-dedo="4" x="186" y="44" width="40" height="190" rx="20" transform="rotate(3 206 224)"></rect>
+            <rect class="dedo" data-dedo="3" x="142" y="26" width="42" height="210" rx="21"></rect>
+            <rect class="dedo" data-dedo="2" x="97" y="44" width="41" height="190" rx="20.5" transform="rotate(-4 117 224)"></rect>
+            <rect class="dedo" data-dedo="1" x="62" y="150" width="46" height="150" rx="23" transform="rotate(-34 108 292)"></rect>
+            <rect class="mao__palma" x="92" y="170" width="180" height="150" rx="56"></rect>
+          </g>
+            <g class="mao__numero" data-dedo="1"><circle cx="276" cy="212" r="24"></circle><text x="276" y="222">1</text></g>
+            <g class="mao__numero" data-dedo="2"><circle cx="193" cy="70" r="24"></circle><text x="193" y="80">2</text></g>
+            <g class="mao__numero" data-dedo="3"><circle cx="137" cy="52" r="24"></circle><text x="137" y="62">3</text></g>
+            <g class="mao__numero" data-dedo="4"><circle cx="86" cy="70" r="24"></circle><text x="86" y="80">4</text></g>
+            <g class="mao__numero" data-dedo="5"><circle cx="37" cy="111" r="24"></circle><text x="37" y="121">5</text></g>
+        </svg>
+        <svg class="mao mao--direita" data-mao="direita" role="img" aria-label="Mão direita: da esquerda para a direita, dedos 1, 2, 3, 4 e 5" viewBox="-30 20 360 310">
+          <g>
+            <rect class="dedo" data-dedo="5" x="228" y="86" width="38" height="150" rx="19" transform="rotate(8 247 226)"></rect>
+            <rect class="dedo" data-dedo="4" x="186" y="44" width="40" height="190" rx="20" transform="rotate(3 206 224)"></rect>
+            <rect class="dedo" data-dedo="3" x="142" y="26" width="42" height="210" rx="21"></rect>
+            <rect class="dedo" data-dedo="2" x="97" y="44" width="41" height="190" rx="20.5" transform="rotate(-4 117 224)"></rect>
+            <rect class="dedo" data-dedo="1" x="62" y="150" width="46" height="150" rx="23" transform="rotate(-34 108 292)"></rect>
+            <rect class="mao__palma" x="92" y="170" width="180" height="150" rx="56"></rect>
+          </g>
+            <g class="mao__numero" data-dedo="1"><circle cx="24" cy="212" r="24"></circle><text x="24" y="222">1</text></g>
+            <g class="mao__numero" data-dedo="2"><circle cx="107" cy="70" r="24"></circle><text x="107" y="80">2</text></g>
+            <g class="mao__numero" data-dedo="3"><circle cx="163" cy="52" r="24"></circle><text x="163" y="62">3</text></g>
+            <g class="mao__numero" data-dedo="4"><circle cx="214" cy="70" r="24"></circle><text x="214" y="80">4</text></g>
+            <g class="mao__numero" data-dedo="5"><circle cx="263" cy="111" r="24"></circle><text x="263" y="121">5</text></g>
+        </svg>
+      </div>
+    </main>
+
+    <div class="controle" id="controle" role="group" aria-label="Rolagem automática" hidden>
+      <button type="button" class="controle__tocar" id="tocar" aria-label="Iniciar rolagem">
+        <svg class="icone-tocar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"></path></svg>
+        <svg class="icone-pausar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"></path></svg>
+      </button>
+      <button type="button" class="controle__icone" id="mais-devagar" aria-label="Mais devagar">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+      </button>
+      <input type="range" id="velocidade" aria-label="Velocidade da rolagem" min="0.25" max="4" step="0.25" value="1">
+      <button type="button" class="controle__icone" id="mais-rapido" aria-label="Mais rápido">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+      </button>
+      <output class="controle__valor" id="valor-velocidade" for="velocidade" aria-live="polite">1,00×</output>
+      <span class="controle__divisor" aria-hidden="true"></span>
+      <button type="button" class="controle__icone" id="fechar" aria-label="Fechar controle de rolagem">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+      </button>
+    </div>
+
+    <footer class="rodape" id="rodape-violao">
+      <span>Role o mouse ou use as setas ← → do teclado para avançar na música.</span>
+      <span>h = hammer-on · p = pull-off · ↓ para baixo · ↑ para cima</span>
+    </footer>
+    <footer class="rodape" id="rodape-teclado" hidden>
+      <span>A nota é tocada quando a barra encosta no teclado; o comprimento da barra é a duração.</span>
+      <span>O número é o dedo sugerido: 1 é o polegar e 5 é o mínimo.</span>
+      <span>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</span>
+    </footer>
+  </div>
+
+  <script src="acordes.js"></script>
+  <!-- Repertório: cada arquivo acrescenta uma música a window.MUSICAS -->
+  <script src="musicas/ressuscita-me.js"></script>
+  <script src="musicas/all-of-me.js"></script>
+  <!-- Versões para teclado: cada arquivo acrescenta uma música a window.TECLADOS -->
+  <script src="musicas/all-of-me-teclado.js"></script>
+  <script src="dedilhado.js"></script>
+  <script src="teclado.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,529 @@
+(function () {
+  'use strict';
+
+  const CORDAS = ['e', 'B', 'G', 'D', 'A', 'E'];
+  const PIXELS_POR_SEGUNDO = 40; // velocidade da rolagem em 1×
+  const VEL_MIN = 0.25;
+  const VEL_MAX = 4;
+  const VEL_PASSO = 0.25;
+
+  const MUSICAS = window.MUSICAS || [];
+  const pista = document.getElementById('pista');
+  const nav = document.getElementById('nav');
+
+  /* ---------- Montagem da página ---------- */
+
+  function el(tag, classe, texto) {
+    const no = document.createElement(tag);
+    if (classe) no.className = classe;
+    if (texto !== undefined) no.textContent = texto;
+    return no;
+  }
+
+  function lerColuna(texto) {
+    const [acorde, notasTexto, seta] = texto.split('|');
+    const notas = {};
+    (notasTexto || '').split(',').forEach((n) => { if (n) notas[n[0]] = n.slice(1); });
+    return { acorde: acorde || '', notas, seta: seta || '' };
+  }
+
+  function montarColuna(coluna) {
+    const col = el('div', 'tab__coluna');
+    const rotulo = el('span', 'tab__acorde');
+    if (coluna.acorde) rotulo.appendChild(el('span', '', coluna.acorde));
+    col.appendChild(rotulo);
+    CORDAS.forEach((corda) => {
+      const casa = el('span', 'tab__casa');
+      if (coluna.notas[corda]) casa.appendChild(el('span', '', coluna.notas[corda]));
+      col.appendChild(casa);
+    });
+    col.appendChild(el('span', 'tab__seta', coluna.seta));
+    return col;
+  }
+
+  /* ---------- Diagramas de acordes ---------- */
+
+  const SVG = 'http://www.w3.org/2000/svg';
+
+  // Formas válidas para o trecho que está sendo montado: o dicionário geral,
+  // mais as formas próprias da música, mais as do trecho.
+  let acordesAtuais = window.ACORDES || {};
+
+  function svg(tag, atributos) {
+    const no = document.createElementNS(SVG, tag);
+    Object.entries(atributos).forEach(([k, v]) => no.setAttribute(k, v));
+    return no;
+  }
+
+  /* Desenha o diagrama de um acorde do dicionário window.ACORDES. */
+  function montarDiagrama(nome) {
+    const forma = acordesAtuais[nome];
+    if (!forma) {
+      console.warn('Acorde sem diagrama no dicionário:', nome);
+      return null;
+    }
+    const [casasTexto, pestanaTexto] = forma.split(' p');
+    const casas = casasTexto.split('').map((c) => (c === 'x' ? null : parseInt(c, 10)));
+    const pestana = pestanaTexto ? parseInt(pestanaTexto, 10) : 0;
+    const presas = casas.filter((c) => c > 0);
+    const maior = Math.max(0, ...presas);
+    const base = maior > 5 ? Math.min(...presas) : 1; // primeira casa desenhada
+
+    const X0 = 14, PASSO_X = 8, Y0 = 8, PASSO_Y = 12, TRASTES = 5;
+    const x = (corda) => X0 + corda * PASSO_X;
+    const y = (casa) => Y0 + (casa - base + 0.5) * PASSO_Y;
+    const fundo = Y0 + TRASTES * PASSO_Y;
+
+    const desenho = svg('svg', { class: 'diagrama', width: 64, height: 92, viewBox: '0 0 64 92', role: 'img', 'aria-label': 'Diagrama do acorde ' + nome });
+
+    for (let i = 0; i < 6; i++) desenho.appendChild(svg('line', { class: 'diagrama__grade', x1: x(i), y1: Y0, x2: x(i), y2: fundo }));
+    for (let t = 0; t <= TRASTES; t++) {
+      const yy = Y0 + t * PASSO_Y;
+      desenho.appendChild(svg('line', { class: 'diagrama__grade', x1: x(0), y1: yy, x2: x(5), y2: yy }));
+    }
+    if (base === 1) {
+      desenho.appendChild(svg('line', { class: 'diagrama__pestana-topo', x1: x(0) - 0.5, y1: Y0, x2: x(5) + 0.5, y2: Y0 }));
+    } else {
+      const rotulo = svg('text', { class: 'diagrama__casa', x: x(0) - 5, y: y(base) + 3, 'text-anchor': 'end' });
+      rotulo.textContent = String(base);
+      desenho.appendChild(rotulo);
+    }
+
+    if (pestana) {
+      const cordas = casas.map((c, i) => (c !== null && c >= pestana ? i : -1)).filter((i) => i >= 0);
+      desenho.appendChild(svg('rect', {
+        class: 'diagrama__dedo', x: x(cordas[0]) - 3.5, y: y(pestana) - 3, width: x(cordas[cordas.length - 1]) - x(cordas[0]) + 7, height: 6, rx: 3
+      }));
+    }
+
+    const baixo = casas.findIndex((c) => c !== null);
+    casas.forEach((casa, i) => {
+      if (casa > 0 && casa !== pestana) {
+        desenho.appendChild(svg('circle', { class: 'diagrama__dedo', cx: x(i), cy: y(casa), r: 3.5 }));
+      }
+      // Linha de baixo: x = não toca, bolinha cheia = baixo, bolinha vazia = toca.
+      const yy = fundo + 12;
+      if (casa === null) {
+        desenho.appendChild(svg('path', { class: 'diagrama__muda', d: `M${x(i) - 2.5} ${yy - 2.5}l5 5M${x(i) + 2.5} ${yy - 2.5}l-5 5` }));
+      } else {
+        desenho.appendChild(svg('circle', { class: i === baixo ? 'diagrama__baixo' : 'diagrama__solta', cx: x(i), cy: yy, r: 2.6 }));
+      }
+    });
+    return desenho;
+  }
+
+  /* Bloco de um acorde: diagrama em cima, cifra e letra embaixo. */
+  function montarBloco(pedaco, classeExtra) {
+    const bloco = el('div', 'bloco' + (pedaco.acorde ? ' bloco--acorde' : '') + (classeExtra ? ' ' + classeExtra : ''));
+    const diagrama = el('div', 'bloco__diagrama');
+    if (pedaco.acorde) {
+      const desenho = montarDiagrama(pedaco.acorde);
+      if (desenho) diagrama.appendChild(desenho);
+    }
+    bloco.appendChild(diagrama);
+    const cifra = el('div', 'bloco__cifra');
+    cifra.appendChild(el('span', 'bloco__acorde', pedaco.acorde));
+    cifra.appendChild(el('span', 'bloco__letra', pedaco.letra));
+    bloco.appendChild(cifra);
+    return bloco;
+  }
+
+  const VAZIO = { acorde: '', letra: '' };
+
+  /*
+   * Quebra os versos em pedaços, um por acorde: cada acorde fica com a letra
+   * cantada a partir dele. A letra que vem antes do primeiro acorde de um verso
+   * é cantada ainda sobre o acorde anterior, então vai para o pedaço anterior.
+   */
+  function pedacosDaCifra(versos) {
+    const pedacos = [];
+    versos.forEach(([acordes, letra]) => {
+      // Parênteses soltos, como em "( G/B  A9/C# )", não são acordes.
+      const marcas = [...acordes.matchAll(/\S+/g)].filter((m) => m[0] !== '(' && m[0] !== ')');
+      if (!marcas.length) return;
+      const inicio = letra.slice(0, marcas[0].index);
+      const antes = inicio.trim();
+      // O primeiro acorde cai no meio de uma palavra?
+      const cortaPalavra = /\S$/.test(inicio) && /^\S/.test(letra.slice(marcas[0].index));
+      if (antes) {
+        if (pedacos.length) {
+          const anterior = pedacos[pedacos.length - 1];
+          anterior.letra = (anterior.letra ? anterior.letra.trimEnd() + '  ' : '') + antes;
+          anterior.colado = cortaPalavra;
+        } else {
+          pedacos.push({ acorde: '', letra: antes, colado: cortaPalavra });
+        }
+      }
+      marcas.forEach((marca, i) => {
+        const fim = i + 1 < marcas.length ? marcas[i + 1].index : letra.length;
+        const trecho = letra.slice(marca.index, fim);
+        pedacos.push({
+          acorde: marca[0],
+          letra: i === 0 && !antes ? trecho.trimStart() : trecho,
+          colado: i + 1 < marcas.length && /\S$/.test(trecho) && /^\S/.test(letra.slice(fim))
+        });
+      });
+    });
+    // Hífen onde o acorde cai no meio de uma palavra.
+    pedacos.forEach((p) => { if (p.colado && p.letra) p.letra += '-'; });
+    return pedacos;
+  }
+
+  /* Agrupa as colunas das tablaturas por acorde e casa cada grupo com a cifra. */
+  function montarFaixa(frases) {
+    const pedacos = pedacosDaCifra(frases.flatMap((f) => f.versos));
+    const grupos = [];
+    frases.forEach((frase) => {
+      frase.tab.split(' ').map(lerColuna).forEach((coluna, i) => {
+        if (i === 0 || coluna.acorde || !grupos.length) {
+          grupos.push({ acorde: coluna.acorde, nota: i === 0 ? frase.nota : '', colunas: [] });
+        }
+        grupos[grupos.length - 1].colunas.push(coluna);
+      });
+    });
+
+    const faixa = el('div', 'faixa');
+    const espaco = () => {
+      const bloco = montarBloco(VAZIO, 'bloco--espaco');
+      bloco.appendChild(el('div', 'bloco__tab'));
+      return bloco;
+    };
+    faixa.appendChild(espaco());
+
+    // Letra que vem antes do primeiro acorde do trecho: bloco só de cifra.
+    if (pedacos.length && !pedacos[0].acorde) grupos.unshift({ acorde: '', nota: '', colunas: [], soLetra: true });
+
+    grupos.forEach((grupo) => {
+      let pedaco = { acorde: '', letra: '' };
+      if (grupo.acorde || grupo.soLetra) {
+        pedaco = pedacos.shift() || pedaco;
+        if (pedaco.acorde !== grupo.acorde) {
+          console.warn('Cifra e tablatura fora de sincronia:', pedaco.acorde, 'x', grupo.acorde);
+        }
+      }
+      const bloco = montarBloco(pedaco);
+
+      const tab = el('div', 'bloco__tab');
+      tab.appendChild(el('p', 'bloco__nota', grupo.nota));
+      const colunas = el('div', 'bloco__colunas');
+      colunas.setAttribute('aria-hidden', 'true');
+      grupo.colunas.forEach((c) => colunas.appendChild(montarColuna(c)));
+      tab.appendChild(colunas);
+      bloco.appendChild(tab);
+      faixa.appendChild(bloco);
+    });
+    if (pedacos.length) console.warn('Sobraram acordes da cifra sem tablatura:', pedacos.map((p) => p.acorde));
+
+    faixa.appendChild(espaco());
+    return faixa;
+  }
+
+  function montarBatida(spec) {
+    const grupos = el('div', 'batidas');
+    spec.split(' ').forEach((grupo) => {
+      const corte = grupo.lastIndexOf(':');
+      const rotulo = grupo.slice(0, corte).replace(/_/g, ' ');
+      const setas = grupo.slice(corte + 1).split('');
+
+      const caixa = el('div', 'batida');
+      caixa.appendChild(el('span', 'batida__acorde', rotulo));
+      const linha = el('span', 'batida__setas');
+      linha.setAttribute('role', 'img');
+      linha.setAttribute('aria-label', setas.map((s) => (s === '↓' ? 'baixo' : 'cima')).join(', '));
+      setas.forEach((s) => {
+        const seta = el('span', '', s);
+        seta.setAttribute('aria-hidden', 'true');
+        linha.appendChild(seta);
+      });
+      caixa.appendChild(linha);
+      grupos.appendChild(caixa);
+    });
+    return grupos;
+  }
+
+  function montarFrase(frase) {
+    const no = el('div', 'frase');
+
+    // Cada acorde do verso é um bloco, com o diagrama alinhado sobre a cifra.
+    const cima = el('div', 'frase__cima');
+    cima.appendChild(montarBloco(VAZIO, 'bloco--espaco'));
+    frase.versos.forEach((verso, i) => {
+      if (i > 0) cima.appendChild(montarBloco(VAZIO, 'bloco--respiro'));
+      pedacosDaCifra([verso]).forEach((pedaco) => cima.appendChild(montarBloco(pedaco)));
+    });
+    cima.appendChild(montarBloco(VAZIO, 'bloco--espaco'));
+    no.appendChild(cima);
+
+    const tab = el('div', 'frase__tab');
+    tab.appendChild(el('p', 'frase__nota', frase.nota));
+    if (frase.batida) tab.appendChild(montarBatida(frase.batida));
+    no.appendChild(tab);
+    return no;
+  }
+
+  function montarTrecho(musica, trecho, indice) {
+    acordesAtuais = Object.assign({}, window.ACORDES, musica.acordes, trecho.acordes);
+    const secao = el('section', 'trecho');
+    secao.id = 'trecho-' + indice;
+    secao.setAttribute('aria-label', trecho.titulo);
+
+    const cabecalho = el('div', 'trecho__cabecalho');
+    cabecalho.appendChild(el('span', 'trecho__numero', String(indice + 1).padStart(2, '0')));
+    const nome = el('div', 'trecho__nome');
+    nome.appendChild(el('h2', '', trecho.titulo));
+    nome.appendChild(el('p', '', trecho.descricao));
+    cabecalho.appendChild(nome);
+    secao.appendChild(cabecalho);
+
+    // Trechos com tablatura viram uma faixa alinhada por acorde; os de batida, frases.
+    if (trecho.frases.every((f) => f.tab)) {
+      secao.appendChild(montarFaixa(trecho.frases));
+    } else {
+      const frases = el('div', 'trecho__frases');
+      trecho.frases.forEach((f) => frases.appendChild(montarFrase(f)));
+      secao.appendChild(frases);
+    }
+    return secao;
+  }
+
+  const cordas = document.getElementById('cordas');
+  CORDAS.forEach((nome) => {
+    const corda = el('span', 'tab__corda');
+    corda.appendChild(el('span', '', nome));
+    cordas.appendChild(corda);
+  });
+
+  // Distância entre a borda esquerda da pista e o começo do trecho posicionado:
+  // o trilho fixo mais a folga, para os primeiros acordes não sumirem ao dar play.
+  const trilho = pista.querySelector('.trilho');
+  const folga = document.getElementById('folga');
+  function recuoDoTrecho() {
+    return trilho.offsetWidth + folga.offsetWidth;
+  }
+
+  let secoes = [];
+  let atalhos = [];
+  const semAnimacao = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+  /* Troca a música da página: desmonta os trechos atuais e monta os novos. */
+  function carregarMusica(musica) {
+    pausar();
+    secoes.forEach((secao) => secao.remove());
+    nav.textContent = '';
+    secoes = [];
+    atalhos = [];
+
+    document.title = musica.titulo + ' · Cifra horizontal';
+    document.getElementById('titulo').textContent = musica.titulo;
+    musicaAtual = musica;
+
+    musica.trechos.forEach((trecho, i) => {
+      const secao = montarTrecho(musica, trecho, i);
+      pista.appendChild(secao);
+      secoes.push(secao);
+
+      const botao = el('button', '', trecho.atalho);
+      botao.type = 'button';
+      botao.addEventListener('click', () => {
+        // Com a rolagem automática ligada, a animação suave seria interrompida a cada quadro.
+        const direto = tocando || semAnimacao.matches;
+        pista.scrollTo({ left: secao.offsetLeft - recuoDoTrecho(), behavior: direto ? 'auto' : 'smooth' });
+      });
+      nav.appendChild(botao);
+      atalhos.push(botao);
+    });
+
+    pista.scrollLeft = 0;
+    marcarTrechoAtual();
+  }
+
+  /* ---------- Instrumentos: violão (cifra e tablatura) ou teclado (notas descendo) ---------- */
+
+  const TECLADOS = window.TECLADOS || [];
+  const palco = document.getElementById('palco');
+  const instrumentos = document.getElementById('instrumentos');
+  let instrumento = 'violao';
+  let musicaAtual = null;
+
+  function tecladoDe(musica) {
+    return TECLADOS.find((t) => t.id === musica.id) || null;
+  }
+
+  /* Mostra a tela do instrumento pedido, se a música tiver uma versão para ele. */
+  function mostrarInstrumento(qual) {
+    pausar();
+    const teclado = tecladoDe(musicaAtual);
+    instrumento = qual === 'teclado' && teclado ? 'teclado' : 'violao';
+    const noTeclado = instrumento === 'teclado';
+
+    instrumentos.hidden = !teclado;
+    instrumentos.querySelectorAll('button').forEach((botao) => {
+      botao.setAttribute('aria-pressed', String(botao.dataset.instrumento === instrumento));
+    });
+    pista.hidden = noTeclado;
+    nav.hidden = noTeclado;
+    palco.hidden = !noTeclado;
+    document.getElementById('rodape-violao').hidden = noTeclado;
+    document.getElementById('rodape-teclado').hidden = !noTeclado;
+
+    // No teclado, a caixa flutuante cobriria as teclas: o controle vai para a
+    // barra de compasso e fica sempre visível.
+    if (noTeclado) {
+      palco.querySelector('.palco__barra').appendChild(controle);
+    } else {
+      palco.after(controle);
+    }
+    controle.classList.toggle('controle--embutido', noTeclado);
+    controle.hidden = !noTeclado;
+    botaoRolagem.hidden = noTeclado;
+    botaoRolagem.setAttribute('aria-expanded', 'false');
+
+    if (noTeclado) {
+      window.Teclado.montar(teclado);
+      document.getElementById('subtitulo').textContent =
+        teclado.artista + ' · teclado · tom de ' + teclado.tom + ' · ' + teclado.bpm + ' bpm';
+    } else {
+      document.getElementById('subtitulo').textContent =
+        musicaAtual.subtitulo + (musicaAtual.capotraste ? ' · capotraste na ' + musicaAtual.capotraste : '');
+    }
+  }
+
+  window.Teclado.aoTerminar = () => pausar();
+
+  /* ---------- Rolagem: a roda vertical do mouse move na horizontal ---------- */
+
+  pista.addEventListener('wheel', (e) => {
+    if (e.ctrlKey || Math.abs(e.deltaY) <= Math.abs(e.deltaX)) return;
+    e.preventDefault();
+    const fator = e.deltaMode === 1 ? 32 : e.deltaMode === 2 ? pista.clientWidth : 1;
+    pista.scrollLeft += e.deltaY * fator;
+  }, { passive: false });
+
+  function marcarTrechoAtual() {
+    let atual = 0;
+    secoes.forEach((secao, i) => { if (secao.offsetLeft - recuoDoTrecho() - 60 <= pista.scrollLeft) atual = i; });
+    atalhos.forEach((botao, i) => {
+      if (i === atual) botao.setAttribute('aria-current', 'true');
+      else botao.removeAttribute('aria-current');
+    });
+  }
+
+  pista.addEventListener('scroll', marcarTrechoAtual, { passive: true });
+
+  /* ---------- Rolagem automática ---------- */
+
+  const botaoRolagem = document.getElementById('botao-rolagem');
+  const controle = document.getElementById('controle');
+  const tocar = document.getElementById('tocar');
+  const campoVelocidade = document.getElementById('velocidade');
+  const valorVelocidade = document.getElementById('valor-velocidade');
+
+  let velocidade = 1;
+  let tocando = false;
+  let quadro = 0;
+  let ultimoInstante = null;
+  let resto = 0; // fração de pixel que sobra entre um quadro e outro
+
+  function noFim() {
+    return pista.scrollLeft + pista.clientWidth >= pista.scrollWidth - 1;
+  }
+
+  function passo(instante) {
+    if (!tocando) return;
+    if (ultimoInstante !== null) {
+      const dt = Math.min(100, instante - ultimoInstante);
+      resto += velocidade * PIXELS_POR_SEGUNDO * dt / 1000;
+      const pixels = Math.floor(resto);
+      if (pixels > 0) {
+        resto -= pixels;
+        pista.scrollLeft += pixels;
+        if (noFim()) { pausar(); return; }
+      }
+    }
+    ultimoInstante = instante;
+    quadro = requestAnimationFrame(passo);
+  }
+
+  function iniciar() {
+    if (instrumento === 'teclado') {
+      window.Teclado.tocar();
+      tocando = true;
+      tocar.classList.add('tocando');
+      tocar.setAttribute('aria-label', 'Pausar');
+      return;
+    }
+    if (noFim()) pista.scrollLeft = 0;
+    tocando = true;
+    ultimoInstante = null;
+    resto = 0;
+    tocar.classList.add('tocando');
+    tocar.setAttribute('aria-label', 'Pausar rolagem');
+    quadro = requestAnimationFrame(passo);
+  }
+
+  function pausar() {
+    tocando = false;
+    window.Teclado.pausar();
+    cancelAnimationFrame(quadro);
+    tocar.classList.remove('tocando');
+    tocar.setAttribute('aria-label', 'Iniciar rolagem');
+  }
+
+  function definirVelocidade(valor) {
+    velocidade = Math.min(VEL_MAX, Math.max(VEL_MIN, valor));
+    window.Teclado.definirVelocidade(velocidade);
+    campoVelocidade.value = String(velocidade);
+    valorVelocidade.textContent = velocidade.toFixed(2).replace('.', ',') + '×';
+  }
+
+  function mostrarControle(mostrar) {
+    if (!mostrar) pausar();
+    controle.hidden = !mostrar;
+    botaoRolagem.setAttribute('aria-expanded', String(mostrar));
+  }
+
+  botaoRolagem.addEventListener('click', () => mostrarControle(controle.hidden));
+  document.getElementById('fechar').addEventListener('click', () => mostrarControle(false));
+  tocar.addEventListener('click', () => (tocando ? pausar() : iniciar()));
+  campoVelocidade.addEventListener('input', () => definirVelocidade(parseFloat(campoVelocidade.value) || 1));
+  document.getElementById('mais-devagar').addEventListener('click', () => definirVelocidade(velocidade - VEL_PASSO));
+  document.getElementById('mais-rapido').addEventListener('click', () => definirVelocidade(velocidade + VEL_PASSO));
+
+  definirVelocidade(1);
+
+  /* ---------- Repertório: a música escolhida fica no endereço, depois do # ---------- */
+
+  const seletor = document.getElementById('seletor-musica');
+  MUSICAS.forEach((musica) => {
+    const opcao = el('option', '', musica.titulo + ' · ' + musica.artista);
+    opcao.value = musica.id;
+    seletor.appendChild(opcao);
+  });
+
+  // O endereço guarda a música e, se for o caso, o instrumento: #all-of-me/teclado
+  function lerEndereco() {
+    const [id, qual] = decodeURIComponent(location.hash.slice(1)).split('/');
+    return { musica: MUSICAS.find((m) => m.id === id) || MUSICAS[0], instrumento: qual || 'violao' };
+  }
+
+  function mostrarMusicaDoEndereco() {
+    const pedido = lerEndereco();
+    if (!pedido.musica) return;
+    seletor.value = pedido.musica.id;
+    if (pedido.musica !== musicaAtual) carregarMusica(pedido.musica);
+    mostrarInstrumento(pedido.instrumento);
+  }
+
+  seletor.addEventListener('change', () => {
+    // Mantém o teclado ao trocar de música, se a nova música também tiver.
+    const nova = MUSICAS.find((m) => m.id === seletor.value);
+    location.hash = seletor.value + (instrumento === 'teclado' && tecladoDe(nova) ? '/teclado' : '');
+  });
+  instrumentos.addEventListener('click', (e) => {
+    const botao = e.target.closest('button[data-instrumento]');
+    if (!botao) return;
+    location.hash = musicaAtual.id + (botao.dataset.instrumento === 'teclado' ? '/teclado' : '');
+  });
+  window.addEventListener('hashchange', mostrarMusicaDoEndereco);
+  mostrarMusicaDoEndereco();
+})();

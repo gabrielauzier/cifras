@@ -1,0 +1,652 @@
+:root {
+  --fundo: #14161a;
+  --painel: #1b1e24;
+  --painel-alto: #22262e;
+  --linha: #2a2e38;
+  --linha-forte: #454b59;
+  --texto: #ece8df;
+  --texto-fraco: #a3a9b5;
+  --destaque: #f2a33a;
+  --mao-esquerda: #7fb2f0;
+  --mono: "JetBrains Mono", ui-monospace, monospace;
+  --altura-trecho: 72px;
+  --altura-acordes: 104px;
+  --altura-cifra: 84px;
+  --largura-trilho: 40px;
+  --folga: clamp(120px, 30vw, 420px); /* espaço vazio antes de cada trecho ao posicionar */
+  --recuo: 6px;            /* onde o acorde começa dentro do bloco */
+  --topo-cordas: 76px;     /* 20 de respiro + 32 da nota + 24 do acorde */
+}
+
+* { box-sizing: border-box; }
+
+html, body { height: 100%; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: Inter, system-ui, sans-serif;
+}
+
+button { font: inherit; cursor: pointer; }
+
+button:focus-visible,
+input:focus-visible,
+.pista:focus-visible {
+  outline: 2px solid var(--destaque);
+  outline-offset: 2px;
+}
+
+[hidden] { display: none !important; }
+
+.app {
+  position: relative;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 520px;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Topo */
+
+.topo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px 24px;
+  padding: 18px 28px;
+  border-bottom: 1px solid var(--linha);
+}
+
+.topo__titulo { flex: 1 1 260px; min-width: 0; }
+.topo__titulo h1 { margin: 0 0 4px; font-size: 26px; font-weight: 700; letter-spacing: -0.01em; }
+.topo__titulo p { margin: 0; font-size: 14px; color: var(--texto-fraco); }
+
+.botao {
+  min-height: 44px;
+  padding: 0 16px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 10px;
+  background: var(--painel-alto);
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.seletor { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--texto-fraco); }
+
+.seletor select {
+  min-height: 44px;
+  max-width: 60vw;
+  padding: 0 12px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 10px;
+  background: var(--painel-alto);
+  color: var(--texto);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.seletor select:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+
+.botao[aria-expanded="true"] { border-color: var(--destaque); color: var(--destaque); }
+
+.trechos { flex: 1 1 100%; display: flex; flex-wrap: wrap; gap: 8px; }
+
+.trechos button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 22px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.trechos button[aria-current="true"] {
+  border-color: var(--destaque);
+  background: var(--destaque);
+  color: var(--fundo);
+  font-weight: 600;
+}
+
+/* Pista: a área que rola na horizontal */
+
+.pista {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  align-items: stretch;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-color: var(--linha-forte) var(--fundo);
+}
+
+.pista::after { content: ""; flex: 0 0 45vw; }
+
+.trilho {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  flex: 0 0 var(--largura-trilho);
+  display: flex;
+  flex-direction: column;
+  background: var(--fundo);
+  border-right: 1px solid var(--linha);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--texto-fraco);
+}
+
+.trilho__faixa { display: flex; align-items: center; justify-content: center; }
+.trilho__faixa > span { writing-mode: vertical-rl; transform: rotate(180deg); }
+.trilho__faixa--trecho { height: var(--altura-trecho); border-bottom: 1px solid var(--linha); }
+.trilho__faixa--acordes { height: var(--altura-acordes); border-bottom: 1px solid var(--linha); }
+.trilho__faixa--cifra { height: var(--altura-cifra); border-bottom: 1px solid var(--linha); }
+.trilho__faixa--tab { flex: 1 1 auto; min-height: 200px; flex-direction: column; justify-content: flex-start; }
+.trilho__faixa--tab > span { margin: auto 0; }
+
+/* Nomes das cordas, na mesma altura das linhas da tablatura */
+.trilho__cordas {
+  margin-top: var(--topo-cordas);
+  display: flex;
+  flex-direction: column;
+  text-transform: none; /* "e" agudo e "E" grave são cordas diferentes */
+  letter-spacing: 0;
+}
+
+/* Folga inicial, com as mesmas faixas dos trechos */
+.folga { flex: 0 0 var(--folga); display: flex; flex-direction: column; border-right: 1px solid var(--linha); }
+.folga__trecho { height: var(--altura-trecho); border-bottom: 1px solid var(--linha); background: var(--painel); }
+.folga__acordes { height: var(--altura-acordes); border-bottom: 1px solid var(--linha); }
+.folga__cifra { height: var(--altura-cifra); border-bottom: 1px solid var(--linha); }
+
+/* Trecho: introdução, estrofe, refrão... */
+
+.trecho {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--linha);
+}
+
+.trecho__cabecalho {
+  height: var(--altura-trecho);
+  padding: 0 32px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  border-bottom: 1px solid var(--linha);
+  background: var(--painel);
+}
+
+.trecho__numero { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--destaque); }
+.trecho__nome { position: sticky; left: calc(var(--largura-trilho) + 32px); }
+.trecho__nome h2 { margin: 0 0 2px; font-size: 20px; font-weight: 700; white-space: nowrap; }
+.trecho__nome p { margin: 0; font-size: 13px; color: var(--texto-fraco); white-space: nowrap; }
+
+.trecho__frases { flex: 1 1 auto; display: flex; }
+
+/* Frase: um pedaço de cifra com a tablatura ou a batida logo abaixo */
+
+.frase {
+  flex: 0 0 auto;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px dashed var(--linha);
+}
+
+.frase:last-child { border-right: 0; }
+
+.frase__cima { display: flex; }
+
+.frase__tab {
+  flex: 1 1 auto;
+  min-height: 200px;
+  padding: 20px 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.frase__nota { margin: 0; font-size: 12px; font-weight: 500; color: var(--texto-fraco); white-space: nowrap; }
+
+/* Faixa alinhada: cada bloco é um acorde, com a cifra em cima e a tablatura embaixo */
+
+.faixa { flex: 1 1 auto; display: flex; }
+
+.bloco { flex: 0 0 auto; display: flex; flex-direction: column; }
+.bloco--espaco { width: 26px; }
+.bloco--respiro { width: 36px; }
+.bloco--acorde { min-width: 70px; } /* cabe o diagrama */
+
+.bloco__diagrama {
+  height: var(--altura-acordes);
+  padding-left: var(--recuo);
+  display: flex;
+  align-items: center;
+  border-bottom: 1px solid var(--linha);
+}
+
+/* O desenho tem 10px de margem para o número da casa; o recuo negativo põe a
+   primeira corda perto do começo do nome do acorde. */
+.diagrama { display: block; margin-left: -8px; }
+.diagrama__grade { stroke: #5a6170; stroke-width: 1; fill: none; }
+.diagrama__pestana-topo { stroke: var(--texto-fraco); stroke-width: 2.5; }
+.diagrama__dedo { fill: var(--texto); }
+.diagrama__solta { fill: none; stroke: var(--texto); stroke-width: 1.2; }
+.diagrama__baixo { fill: var(--texto); }
+.diagrama__muda { stroke: var(--texto-fraco); stroke-width: 1.2; }
+.diagrama__casa { fill: var(--destaque); font-family: var(--mono); font-size: 9px; font-weight: 700; }
+
+.bloco__cifra {
+  height: var(--altura-cifra);
+  padding-left: var(--recuo);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  border-bottom: 1px solid var(--linha);
+  font-family: var(--mono);
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre;
+}
+
+.bloco__acorde { min-height: 1.5em; font-weight: 700; color: var(--destaque); }
+.bloco__letra { min-height: 1.5em; }
+
+.bloco__tab { flex: 1 1 auto; min-height: 200px; padding-top: 20px; display: flex; flex-direction: column; }
+
+/* Largura zero: a nota não pode alargar o bloco e tirar o alinhamento */
+.bloco__nota {
+  width: 0;
+  height: 22px;
+  margin: 0 0 10px;
+  padding-left: var(--recuo);
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--texto-fraco);
+  white-space: nowrap;
+}
+
+.bloco__colunas { display: flex; font-family: var(--mono); }
+
+/* Tablatura */
+
+.tab__corda {
+  width: 24px;
+  height: 28px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tab__corda span {
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--texto-fraco);
+  color: var(--fundo);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tab__coluna { flex: 1 0 30px; display: flex; flex-direction: column; }
+
+.tab__acorde { position: relative; height: 24px; }
+
+.tab__acorde span {
+  position: absolute;
+  left: var(--recuo);
+  top: 0;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--destaque);
+}
+
+/* A casa começa no mesmo ponto do acorde, para os dois ficarem alinhados */
+.tab__casa {
+  height: 28px;
+  padding-left: calc(var(--recuo) - 4px);
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  background: linear-gradient(var(--linha-forte), var(--linha-forte)) center / 100% 1px no-repeat;
+}
+
+.tab__casa span { padding: 0 4px; background: var(--fundo); font-size: 16px; font-weight: 700; }
+
+.tab__seta {
+  height: 26px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-family: Inter, sans-serif;
+  font-size: 18px;
+  color: var(--destaque);
+}
+
+/* Batidas */
+
+.batidas { display: flex; align-items: flex-start; gap: 28px; padding-top: 14px; }
+
+.batida {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 18px;
+  border: 1px solid #343945;
+  border-radius: 10px;
+  background: var(--painel);
+}
+
+.batida__acorde { font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--destaque); white-space: nowrap; }
+.batida__setas { display: flex; gap: 6px; }
+.batida__setas span { width: 26px; text-align: center; font-size: 34px; line-height: 1; font-weight: 500; }
+
+/* Alternador de instrumento */
+
+.instrumentos {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 12px;
+  background: var(--painel);
+}
+
+.instrumentos button {
+  min-height: 36px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto);
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.instrumentos button[aria-pressed="true"] { background: var(--destaque); color: var(--fundo); font-weight: 600; }
+
+/* Tela de teclado */
+
+.palco { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; }
+
+.palco__barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  padding: 10px 28px;
+  border-bottom: 1px solid var(--linha);
+  background: var(--painel);
+  font-size: 13px;
+  color: var(--texto-fraco);
+}
+
+.palco__posicao { flex: 1 1 320px; display: flex; align-items: center; gap: 14px; }
+.palco__posicao > span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.palco__posicao output { color: var(--texto); font-weight: 700; }
+.palco__posicao input { flex: 1 1 auto; min-width: 120px; height: 32px; margin: 0; accent-color: var(--destaque); }
+
+.som { display: flex; align-items: center; gap: 4px; }
+
+.som__mudo {
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+}
+
+.som__mudo:hover { background: #2c313b; }
+.som__mudo .icone-mudo { display: none; }
+.som__mudo[aria-pressed="true"] { color: var(--texto-fraco); }
+.som__mudo[aria-pressed="true"] .icone-som { display: none; }
+.som__mudo[aria-pressed="true"] .icone-mudo { display: block; }
+.som input { width: 96px; height: 32px; margin: 0; accent-color: var(--destaque); }
+
+.alternar {
+  min-height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto-fraco);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.alternar[aria-pressed="true"] { border-color: var(--destaque); color: var(--destaque); }
+
+.palco__legenda { display: flex; gap: 16px; }
+.palco__legenda span { display: flex; align-items: center; gap: 6px; }
+.amostra { width: 12px; height: 12px; border-radius: 3px; }
+.amostra--direita { background: var(--destaque); }
+.amostra--esquerda { background: var(--mao-esquerda); }
+
+.rolo { position: relative; flex: 1 1 auto; min-height: 160px; overflow: hidden; background: #101216; }
+.rolo__guia { position: absolute; top: 0; bottom: 0; width: 1px; background: #23272f; }
+.rolo__notas { position: absolute; left: 0; right: 0; bottom: 0; will-change: transform; }
+
+.rolo__compasso {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  padding-left: 6px;
+  background: #1c2027;
+  font-family: var(--mono);
+  font-size: 11px;
+  line-height: 0;
+  color: #6f7785;
+  text-indent: 0;
+}
+
+.nota {
+  position: absolute;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 3px;
+  overflow: hidden;
+  border-radius: 6px;
+  color: var(--fundo);
+  font-family: var(--mono);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+/* Dedo sugerido: um círculo escuro acima do nome da nota */
+.nota { flex-direction: column; align-items: center; justify-content: flex-end; gap: 2px; }
+
+.nota__dedo {
+  flex: 0 0 auto;
+  width: 17px;
+  height: 17px;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-size: 11px;
+  line-height: 1;
+}
+
+.palco--dedos .nota__dedo { display: flex; }
+
+.nota--direita { background: var(--destaque); }
+.nota--esquerda { background: var(--mao-esquerda); }
+
+.linha-de-toque { flex: 0 0 3px; background: var(--destaque); }
+
+.teclas { position: relative; flex: 0 0 clamp(110px, 22vh, 190px); display: flex; background: #0b0c0f; }
+
+.tecla--branca {
+  flex: 1 1 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding-bottom: 8px;
+  border-right: 1px solid var(--fundo);
+  border-radius: 0 0 5px 5px;
+  background: #f3f0e8;
+  color: #4a505c;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tecla--preta {
+  position: absolute;
+  top: 0;
+  height: 62%;
+  border-radius: 0 0 4px 4px;
+  background: #0b0c0f;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.5);
+}
+
+/* Na tecla acesa, o dedo aparece perto da linha de toque */
+.palco--dedos .tecla[data-dedo]::before {
+  content: attr(data-dedo);
+  position: absolute;
+  top: 6px;
+  left: 50%;
+  width: 18px;
+  height: 18px;
+  margin-left: -9px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  background: var(--fundo);
+  color: var(--texto);
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.tecla--branca { position: relative; }
+
+.tecla--direita { background: var(--destaque); }
+.tecla--esquerda { background: var(--mao-esquerda); }
+
+/* Mãos abaixo do teclado, visíveis junto com os dedos sugeridos */
+
+.maos { display: none; flex: 0 0 auto; justify-content: space-evenly; padding: 10px 0 6px; background: #101216; }
+.palco--dedos .maos { display: flex; }
+
+.mao { width: auto; height: clamp(96px, 17vh, 140px); display: block; }
+.mao--esquerda { --cor-da-mao: var(--mao-esquerda); }
+.mao--direita { --cor-da-mao: var(--destaque); }
+
+/* Cor apagada opaca: com transparência, o dedo e a palma sobrepostos ficariam mais escuros */
+.dedo, .mao__palma { fill: color-mix(in srgb, var(--cor-da-mao) 38%, #101216); stroke: #101216; stroke-width: 4; }
+.dedo--ativo { fill: var(--cor-da-mao); }
+
+.mao__numero circle { fill: var(--fundo); stroke: var(--linha-forte); stroke-width: 2; }
+.mao__numero text { fill: var(--texto-fraco); font-family: var(--mono); font-size: 30px; font-weight: 700; text-anchor: middle; }
+.mao__numero--ativo circle { fill: var(--texto); stroke: var(--texto); }
+.mao__numero--ativo text { fill: var(--fundo); }
+
+/* Caixa de controle da rolagem automática */
+
+.controle {
+  position: absolute;
+  left: 50%;
+  bottom: 60px;
+  transform: translateX(-50%);
+  z-index: 5;
+  max-width: calc(100% - 24px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 16px;
+  background: var(--painel-alto);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+}
+
+.controle button {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+}
+
+.controle__tocar { border-radius: 50%; background: var(--destaque); color: var(--fundo); }
+.controle__tocar .icone-pausar { display: none; }
+.controle__tocar.tocando .icone-tocar { display: none; }
+.controle__tocar.tocando .icone-pausar { display: block; }
+
+.controle__icone { border-radius: 10px; background: transparent; color: var(--texto); }
+.controle__icone:hover { background: #2c313b; }
+
+.controle input[type="range"] {
+  flex: 1 1 220px;
+  width: 220px;
+  min-width: 90px;
+  height: 44px;
+  margin: 0;
+  accent-color: var(--destaque);
+}
+
+.controle__valor {
+  flex: 0 0 auto;
+  min-width: 52px;
+  text-align: center;
+  font-family: var(--mono);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.controle__divisor { flex: 0 0 auto; width: 1px; height: 28px; background: var(--linha-forte); }
+
+/* Na tela de teclado, o controle fica dentro da barra de compasso */
+.controle--embutido { position: static; transform: none; max-width: none; padding: 2px 8px; box-shadow: none; }
+.controle--embutido input[type="range"] { flex: 0 1 140px; width: 140px; }
+.controle--embutido #fechar, .controle--embutido .controle__divisor { display: none; }
+
+/* Rodapé */
+
+.rodape {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 24px;
+  padding: 10px 28px;
+  border-top: 1px solid var(--linha);
+  font-size: 13px;
+  color: var(--texto-fraco);
+}
+
+@media (max-width: 640px) {
+  .topo { padding: 14px 16px; }
+  .rodape { padding: 8px 16px; }
+  .trecho__cabecalho { padding: 0 20px; }
+  .frase__tab { padding: 16px 20px; }
+}
