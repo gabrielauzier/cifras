@@ -20,6 +20,17 @@
  * da tablatura que tem o mesmo acorde. Por isso, a sequência de acordes dos
  * versos precisa ser igual à sequência de acordes das tablaturas do trecho.
  *
+ * "ritmo" (opcional, nas frases com tablatura): um número por coluna, dizendo
+ * quantos passos ela dura até a coluna seguinte. Um passo é uma semicolcheia
+ * (um quarto de tempo); "andamento" é o número de tempos por minuto. Com o
+ * ritmo, a reprodução toca as notas e acende os números da tablatura.
+ *   "2 1 1 2 1 1"   colcheia, duas semicolcheias, e de novo
+ *   "5:2,3"         cinco passos; os ligados da coluna entram nos passos 2 e 3
+ * A introdução foi medida no áudio da música tocada inteira no começo do vídeo;
+ * a primeira parte, pelo instante em que cada número acende quando o professor
+ * toca o trecho devagar. São medidas aproximadas, arredondadas para a
+ * semicolcheia, e não uma partitura conferida: [?] marca o que é dedução.
+ *
  * Formato de "batida": grupos separados por espaço, cada um como
  *   rótulo:setas
  * Use _ no lugar de espaço dentro do rótulo.
@@ -39,6 +50,22 @@
     e6: 'G|E3 |D0 |G0 |B3 |B3,G0,D0,E3|↑ |B3,G0,D0,E3|↑ |B3,G0,D0,E3|↓ |B3,G0,D0,E3|↓ |B3,G0,D0,E3|↑ |B3,G0,D0,E3|↓ |B3,G0,D0,E3|↑ D|e2,B3,G2,D0 |e2 |B3 |G2 |D0 |G2 |B3 D/C#|A4 |G2 |B3',
     e7: 'Bm|A2 |D4 |G4 |B3 |G4 |D4 Bm/A|A0 |D4 |G4 |B3 |G4 |D4 G|E3 |D0 |G0 |B3 |G0 |D0',
     e8: 'D9/F#|E2 |D0 |G2 |B3 |G2 |D0 Em|E0 |D2 |G0 |B0 |G0 |D2 |B0,G0,E0 |D2 |B0,G0 |D2 A|B2,G2,D2,A0 A4|B3,G2,D2,A0'
+  };
+
+  const RITMO = {
+    intro1: '3 2 2 5 3 1 2 2 2 2 2 2 3 2 2',
+    intro2: '2 2 2 3 2 2 2 2 5:2,3 3 5:2',
+    // [?] O acorde inicial de Ré dura 12 passos no áudio; na aula o professor para depois dele.
+    e1: '12 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2 2',
+    // [?] A última nota foi alongada para fechar o compasso; a aula corta a página ali.
+    e2: '2 2 2 1 1 3:1 2 3',
+    e4: '2 2 2 2 2 2 2 2 2 1 1 2 1 1 2 1 1 2 1 1',
+    e5: '2 1 1 2 1 1 2 1 1 2 1 1',
+    // [?] O acorde de Ré e as três últimas notas seguem o padrão; a aula tem uma pausa ali.
+    e6: '2 1 1 3 2 1 2 1 1 1 1 4 1 1 2 1 1 2 1 1 2',
+    e7: '2 1 1 2 1 1 2 1 1 2 1 1 2 1 1 2 1 1',
+    // [?] A duração dos dois acordes finais é dedução.
+    e8: '2 1 1 2 1 1 2 1 1 2 1 1 2 2 2 2 8 8'
   };
 
   const estrofe = [
@@ -85,20 +112,21 @@
     titulo: 'Ressuscita-me',
     artista: 'Aline Barros',
     subtitulo: 'Aline Barros · violão · tom de Ré, modula para Mi',
+    andamento: 72,
     trechos: [
       { atalho: 'Introdução', titulo: 'Introdução', descricao: 'Dedilhado com o solinho da guitarra · polegar no baixo', frases: [
-        { nota: 'Parte 1 de 2 · 5:08 no vídeo', tab: TABS.intro1, versos: [['C6      G/B      Bb6', '']] },
-        { nota: 'Parte 2 de 2 · 6:10 no vídeo', tab: TABS.intro2, versos: [['D      A', '']] }
+        { nota: 'Parte 1 de 2 · 5:08 no vídeo', tab: TABS.intro1, ritmo: RITMO.intro1, versos: [['C6      G/B      Bb6', '']] },
+        { nota: 'Parte 2 de 2 · 6:10 no vídeo', tab: TABS.intro2, ritmo: RITMO.intro2, versos: [['D      A', '']] }
       ] },
       { atalho: 'Estrofe', titulo: 'Primeira parte', descricao: 'Dedilhada · 8 trechos de tablatura', frases: [
-        { nota: 'Parte 1 de 8', tab: TABS.e1, versos: [estrofe[0]] },
-        { nota: 'Parte 2 de 8 · Sol e Si juntas', tab: TABS.e2, versos: [estrofe[1]] },
-        { nota: 'Parte 3 de 8 · igual à parte 1', tab: TABS.e1, versos: [estrofe[2], estrofe[3]] },
-        { nota: 'Parte 4 de 8', tab: TABS.e4, versos: [estrofe[4]] },
-        { nota: 'Parte 5 de 8 · o bordão muda de região', tab: TABS.e5, versos: [estrofe[5]] },
-        { nota: 'Parte 6 de 8 · batidas no meio do dedilhado', tab: TABS.e6, versos: [estrofe[6]] },
-        { nota: 'Parte 7 de 8', tab: TABS.e7, versos: [estrofe[7]] },
-        { nota: 'Parte 8 de 8', tab: TABS.e8, versos: [estrofe[8], estrofe[9]] }
+        { nota: 'Parte 1 de 8', tab: TABS.e1, ritmo: RITMO.e1, versos: [estrofe[0]] },
+        { nota: 'Parte 2 de 8 · Sol e Si juntas', tab: TABS.e2, ritmo: RITMO.e2, versos: [estrofe[1]] },
+        { nota: 'Parte 3 de 8 · igual à parte 1', tab: TABS.e1, ritmo: RITMO.e1, versos: [estrofe[2], estrofe[3]] },
+        { nota: 'Parte 4 de 8', tab: TABS.e4, ritmo: RITMO.e4, versos: [estrofe[4]] },
+        { nota: 'Parte 5 de 8 · o bordão muda de região', tab: TABS.e5, ritmo: RITMO.e5, versos: [estrofe[5]] },
+        { nota: 'Parte 6 de 8 · batidas no meio do dedilhado', tab: TABS.e6, ritmo: RITMO.e6, versos: [estrofe[6]] },
+        { nota: 'Parte 7 de 8', tab: TABS.e7, ritmo: RITMO.e7, versos: [estrofe[7]] },
+        { nota: 'Parte 8 de 8', tab: TABS.e8, ritmo: RITMO.e8, versos: [estrofe[8], estrofe[9]] }
       ] },
       { atalho: 'Refrão', titulo: 'Refrão', descricao: 'Primeira vez: mais solto, sem todas as batidas', frases: refrao(EM_RE).concat([
         { nota: 'Final · um golpe no Lá', batida: 'A:↓', versos: [[' A          D', '']] }

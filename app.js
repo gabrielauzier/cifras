@@ -27,17 +27,33 @@
     return { acorde: acorde || '', notas, seta: seta || '' };
   }
 
+  /* Ritmo de uma coluna: "5" ou "5:2,3" (passos até a próxima; passos dos ligados). */
+  function lerRitmo(texto) {
+    const [passos, ligados] = String(texto).split(':');
+    return { passos: parseFloat(passos), ligados: ligados ? ligados.split(',').map(parseFloat) : [] };
+  }
+
+  // Colunas de tablatura da música montada, na ordem em que aparecem na página.
+  let colunasDaMusica = [];
+
   function montarColuna(coluna) {
     const col = el('div', 'tab__coluna');
+    coluna.numeros = {};
     const rotulo = el('span', 'tab__acorde');
     if (coluna.acorde) rotulo.appendChild(el('span', '', coluna.acorde));
     col.appendChild(rotulo);
     CORDAS.forEach((corda) => {
       const casa = el('span', 'tab__casa');
-      if (coluna.notas[corda]) casa.appendChild(el('span', '', coluna.notas[corda]));
+      if (coluna.notas[corda]) {
+        const numero = el('span', '', coluna.notas[corda]);
+        casa.appendChild(numero);
+        coluna.numeros[corda] = numero;
+      }
       col.appendChild(casa);
     });
     col.appendChild(el('span', 'tab__seta', coluna.seta));
+    coluna.el = col;
+    colunasDaMusica.push(coluna);
     return col;
   }
 
@@ -174,7 +190,13 @@
     const pedacos = pedacosDaCifra(frases.flatMap((f) => f.versos));
     const grupos = [];
     frases.forEach((frase) => {
-      frase.tab.split(' ').map(lerColuna).forEach((coluna, i) => {
+      const lidas = frase.tab.split(' ').map(lerColuna);
+      const ritmo = frase.ritmo ? frase.ritmo.split(' ').map(lerRitmo) : null;
+      if (ritmo && ritmo.length !== lidas.length) {
+        console.warn('Ritmo e tablatura com tamanhos diferentes:', frase.nota, ritmo.length, 'x', lidas.length);
+      }
+      lidas.forEach((coluna, i) => {
+        coluna.ritmo = ritmo && ritmo.length === lidas.length ? ritmo[i] : null;
         if (i === 0 || coluna.acorde || !grupos.length) {
           grupos.push({ acorde: coluna.acorde, nota: i === 0 ? frase.nota : '', colunas: [] });
         }
@@ -312,6 +334,8 @@
     nav.textContent = '';
     secoes = [];
     atalhos = [];
+    colunasDaMusica = [];
+    linhaDoTempo = [];
 
     document.title = musica.titulo + ' · Cifras';
     document.getElementById('titulo').textContent = musica.titulo;
@@ -335,6 +359,8 @@
 
     pista.scrollLeft = 0;
     marcarTrechoAtual();
+    botaoSom.hidden = !colunasDaMusica.some((c) => c.ritmo);
+    botaoTimbre.hidden = botaoSom.hidden;
   }
 
   /* ---------- Instrumentos: violão (cifra e tablatura) ou teclado (notas descendo) ---------- */
@@ -376,6 +402,8 @@
     controle.classList.toggle('controle--embutido', noTeclado);
     controle.hidden = !noTeclado;
     botaoRolagem.hidden = noTeclado;
+    botaoSom.hidden = noTeclado || !colunasDaMusica.some((c) => c.ritmo);
+    botaoTimbre.hidden = botaoSom.hidden;
     botaoRolagem.setAttribute('aria-expanded', 'false');
 
     if (noTeclado) {
@@ -428,9 +456,188 @@
     return pista.scrollLeft + pista.clientWidth >= pista.scrollWidth - 1;
   }
 
+  /*
+   * ---------- Reprodução das tablaturas com ritmo ----------
+   *
+   * Quando as frases têm "ritmo", a rolagem deixa de ter velocidade fixa: um
+   * relógio anda no tempo da música e a página acompanha, de modo que a coluna
+   * tocada passa sempre pela mesma posição da tela, a linha de leitura. A
+   * linha do tempo guarda, para cada coluna, onde ela está na página (x) e
+   * quando é tocada (t). Fora das colunas com ritmo, a página anda na
+   * velocidade de sempre.
+   */
+  const botaoSom = document.getElementById('som-violao');
+  let linhaDoTempo = [];   // pontos { x, t, coluna }, em ordem
+  let leitura = 0;         // distância da borda da pista até a linha de leitura
+  let relogio = 0;         // segundos de música, em 1×
+  let proximaSom = 0;      // próxima coluna a mandar para o som
+  let proximaLuz = 0;      // próxima coluna a acender
+  let rolagemEsperada = 0;
+  let colunaAtual = null;
+  const soando = {};       // corda -> número aceso
+
+  function medirLinhaDoTempo() {
+    linhaDoTempo = [];
+    if (!colunasDaMusica.some((c) => c.ritmo)) return;
+    leitura = trilho.offsetWidth + Math.min(220, pista.clientWidth * 0.25);
+    const origem = pista.getBoundingClientRect().left - pista.scrollLeft;
+    const passoEmSegundos = 60 / (musicaAtual.andamento || 72) / (musicaAtual.passosPorTempo || 4);
+    let ponto = { x: leitura, t: 0, coluna: null };
+    linhaDoTempo.push(ponto);
+    let anterior = null;   // coluna com ritmo imediatamente antes
+    colunasDaMusica.forEach((coluna) => {
+      if (!coluna.ritmo) { anterior = null; return; }
+      const x = coluna.el.getBoundingClientRect().left - origem + 12;
+      const t = anterior
+        ? ponto.t + anterior.ritmo.passos * passoEmSegundos
+        : ponto.t + (x - ponto.x) / PIXELS_POR_SEGUNDO;
+      ponto = { x, t, coluna };
+      coluna.segundos = coluna.ritmo.passos * passoEmSegundos;
+      coluna.passoEmSegundos = passoEmSegundos;
+      linhaDoTempo.push(ponto);
+      anterior = coluna;
+    });
+  }
+
+  /* Onde a página está no instante t, e o inverso. Depois do último ponto, velocidade fixa. */
+  function xNoTempo(t) {
+    const pontos = linhaDoTempo;
+    for (let i = 1; i < pontos.length; i++) {
+      if (t <= pontos[i].t) {
+        const a = pontos[i - 1];
+        const b = pontos[i];
+        return a.x + (b.x - a.x) * (t - a.t) / Math.max(1e-6, b.t - a.t);
+      }
+    }
+    const fim = pontos[pontos.length - 1];
+    return fim.x + (t - fim.t) * PIXELS_POR_SEGUNDO;
+  }
+
+  function tempoNoX(x) {
+    const pontos = linhaDoTempo;
+    for (let i = 1; i < pontos.length; i++) {
+      if (x <= pontos[i].x) {
+        const a = pontos[i - 1];
+        const b = pontos[i];
+        return a.t + (b.t - a.t) * (x - a.x) / Math.max(1e-6, b.x - a.x);
+      }
+    }
+    const fim = pontos[pontos.length - 1];
+    return fim.t + (x - fim.x) / PIXELS_POR_SEGUNDO;
+  }
+
+  function apagarNotas() {
+    if (colunaAtual) colunaAtual.el.classList.remove('tab__coluna--atual');
+    colunaAtual = null;
+    Object.keys(soando).forEach((corda) => {
+      soando[corda].classList.remove('soando');
+      delete soando[corda];
+    });
+  }
+
+  /* Acerta o relógio pela posição da página: no começo e quando o usuário rola. */
+  function acertarRelogio() {
+    relogio = tempoNoX(pista.scrollLeft + leitura);
+    proximaSom = linhaDoTempo.findIndex((p) => p.coluna && p.t >= relogio - 0.001);
+    if (proximaSom < 0) proximaSom = linhaDoTempo.length;
+    proximaLuz = proximaSom;
+    rolagemEsperada = pista.scrollLeft;
+    window.Violao.silenciar();
+    apagarNotas();
+  }
+
+  /* Manda as notas da coluna para o som, daqui a "espera" segundos. */
+  function tocarColuna(coluna, espera) {
+    const cordas = CORDAS.filter((c) => coluna.notas[c]);
+    // Na troca de acorde, a mão esquerda sai da posição: o que soava é abafado.
+    if (coluna.acorde) window.Violao.abafar(espera, cordas);
+    // Batida para baixo vai do bordão para a prima; dedilhado sai junto.
+    const ordem = coluna.seta === '↑' ? cordas : cordas.slice().reverse();
+    const arrasto = coluna.seta ? 0.018 : 0.004;
+    ordem.forEach((corda, i) => {
+      const casas = coluna.notas[corda].split(/[hp]/).map((c) => parseInt(c, 10));
+      const baixo = corda === ordem[0] && 'EAD'.indexOf(corda) >= 0 && !coluna.seta;
+      const forca = coluna.seta ? 0.55 : baixo ? 0.95 : 0.75;
+      window.Violao.tocar(corda, casas[0], espera + i * arrasto / velocidade, forca);
+      // Ligados (hammer-on e pull-off): a mão direita não toca de novo, então soam mais fracos.
+      casas.slice(1).forEach((casa, k) => {
+        const passos = coluna.ritmo.ligados[k] !== undefined
+          ? coluna.ritmo.ligados[k]
+          : Math.min(k + 1, coluna.ritmo.passos * (k + 1) / casas.length);
+        window.Violao.tocar(corda, casa, espera + passos * coluna.passoEmSegundos / velocidade, forca * 0.6);
+      });
+    });
+  }
+
+  /* Muda a cor dos números: a coluna tocada agora e as cordas que continuam soando. */
+  function acenderColuna(coluna) {
+    if (colunaAtual) colunaAtual.el.classList.remove('tab__coluna--atual');
+    colunaAtual = coluna;
+    coluna.el.classList.add('tab__coluna--atual');
+    Object.keys(soando).forEach((corda) => {
+      if (coluna.acorde || coluna.numeros[corda]) {
+        soando[corda].classList.remove('soando');
+        delete soando[corda];
+      }
+    });
+    Object.keys(coluna.numeros).forEach((corda) => {
+      soando[corda] = coluna.numeros[corda];
+      soando[corda].classList.add('soando');
+    });
+  }
+
+  function passoComRitmo(dt) {
+    // Se a página saiu de onde o relógio a deixou, o usuário rolou: recomeça dali.
+    if (Math.abs(pista.scrollLeft - rolagemEsperada) > 2) acertarRelogio();
+    relogio += velocidade * dt / 1000;
+    // O som é agendado um pouco antes, para não depender do instante exato do quadro.
+    while (proximaSom < linhaDoTempo.length && linhaDoTempo[proximaSom].t <= relogio + 0.1 * velocidade) {
+      const ponto = linhaDoTempo[proximaSom++];
+      if (ponto.coluna) tocarColuna(ponto.coluna, Math.max(0, ponto.t - relogio) / velocidade);
+    }
+    while (proximaLuz < linhaDoTempo.length && linhaDoTempo[proximaLuz].t <= relogio) {
+      const ponto = linhaDoTempo[proximaLuz++];
+      if (ponto.coluna) acenderColuna(ponto.coluna);
+    }
+    pista.scrollLeft = xNoTempo(relogio) - leitura;
+    rolagemEsperada = pista.scrollLeft;
+    if (noFim()) pausar();
+  }
+
+  // Timbre do violão: nylon ou aço. A escolha fica guardada no navegador.
+  const botaoTimbre = document.getElementById('timbre-violao');
+  const NOMES_DOS_TIMBRES = { nylon: 'Nylon', aco: 'Aço' };
+
+  function mostrarTimbre(nome) {
+    const outro = nome === 'nylon' ? 'aco' : 'nylon';
+    window.Violao.definirTimbre(nome);
+    botaoTimbre.textContent = NOMES_DOS_TIMBRES[nome];
+    botaoTimbre.setAttribute('aria-label',
+      'Timbre: ' + NOMES_DOS_TIMBRES[nome].toLowerCase() + '. Trocar para ' + NOMES_DOS_TIMBRES[outro].toLowerCase());
+  }
+
+  botaoTimbre.addEventListener('click', () => {
+    const novo = window.Violao.timbre() === 'nylon' ? 'aco' : 'nylon';
+    mostrarTimbre(novo);
+    try { localStorage.setItem('cifras.timbre', novo); } catch (erro) { /* sem armazenamento */ }
+  });
+  try {
+    if (localStorage.getItem('cifras.timbre') === 'aco') mostrarTimbre('aco');
+  } catch (erro) { /* sem armazenamento */ }
+
+  botaoSom.addEventListener('click', () => {
+    const mudo = botaoSom.getAttribute('aria-pressed') !== 'true';
+    botaoSom.setAttribute('aria-pressed', String(mudo));
+    botaoSom.setAttribute('aria-label', mudo ? 'Ativar som' : 'Silenciar');
+    window.Violao.definirMudo(mudo);
+  });
+
   function passo(instante) {
     if (!tocando) return;
-    if (ultimoInstante !== null) {
+    if (ultimoInstante !== null && linhaDoTempo.length) {
+      passoComRitmo(Math.min(100, instante - ultimoInstante));
+      if (!tocando) return;
+    } else if (ultimoInstante !== null) {
       const dt = Math.min(100, instante - ultimoInstante);
       resto += velocidade * PIXELS_POR_SEGUNDO * dt / 1000;
       const pixels = Math.floor(resto);
@@ -455,6 +662,16 @@
       return;
     }
     if (noFim()) pista.scrollLeft = 0;
+    medirLinhaDoTempo();
+    if (linhaDoTempo.length) {
+      // O som só pode ser ligado a partir de um toque do usuário, como este.
+      const usadas = [];
+      colunasDaMusica.forEach((c) => Object.keys(c.notas).forEach((corda) => {
+        c.notas[corda].split(/[hp]/).forEach((casa) => usadas.push(window.Violao.SOLTAS[corda] + parseInt(casa, 10)));
+      }));
+      window.Violao.preparar(usadas);
+      acertarRelogio();
+    }
     tocando = true;
     ultimoInstante = null;
     resto = 0;
@@ -467,6 +684,7 @@
     document.querySelector('.app').classList.remove('app--tocando');
     tocando = false;
     window.Teclado.pausar();
+    window.Violao.silenciar();
     cancelAnimationFrame(quadro);
     tocar.classList.remove('tocando');
     tocar.setAttribute('aria-label', 'Iniciar rolagem');

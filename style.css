@@ -333,7 +333,12 @@ input:focus-visible,
   background: linear-gradient(var(--linha-forte), var(--linha-forte)) center / 100% 1px no-repeat;
 }
 
-.tab__casa span { padding: 0 4px; background: var(--fundo); font-size: 16px; font-weight: 700; }
+.tab__casa span { padding: 0 4px; background: var(--fundo); font-size: 16px; font-weight: 700; border-radius: 6px; }
+
+/* Reprodução: a corda que continua soando fica na cor de destaque; a coluna tocada agora, preenchida */
+.tab__casa span.soando { color: var(--destaque); }
+.tab__coluna--atual .tab__casa span.soando { background: var(--destaque); color: var(--fundo); }
+.tab__coluna--atual .tab__seta { font-weight: 700; }
 
 .tab__seta {
   height: 26px;
@@ -686,6 +691,22 @@ input:focus-visible,
   font-size: 14px;
   font-weight: 700;
 }
+
+.controle__timbre {
+  flex: 0 0 auto;
+  min-width: 58px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 10px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.controle__timbre:hover { border-color: var(--destaque); color: var(--destaque); }
 
 .controle__divisor { flex: 0 0 auto; width: 1px; height: 28px; background: var(--linha-forte); }
 

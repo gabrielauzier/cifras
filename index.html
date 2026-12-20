@@ -148,6 +148,11 @@
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
       </button>
       <output class="controle__valor" id="valor-velocidade" for="velocidade" aria-live="polite">1,00×</output>
+      <button type="button" class="controle__timbre" id="timbre-violao" aria-label="Timbre: nylon. Trocar para aço" hidden>Nylon</button>
+      <button type="button" class="controle__icone som__mudo" id="som-violao" aria-pressed="false" aria-label="Silenciar" hidden>
+        <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
+        <svg class="icone-mudo" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M16 9.5l5 5"></path><path d="M21 9.5l-5 5"></path></svg>
+      </button>
       <span class="controle__divisor" aria-hidden="true"></span>
       <button type="button" class="controle__icone" id="fechar" aria-label="Fechar controle de rolagem">
         <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
@@ -157,6 +162,7 @@
     <footer class="rodape" id="rodape-violao">
       <span>Role o mouse ou use as setas ← → do teclado para avançar na música.</span>
       <span>h = hammer-on · p = pull-off · ↓ para baixo · ↑ para cima</span>
+      <span>Nas tablaturas com ritmo, a reprodução toca as notas e muda a cor de cada número. Sons de violão de nylon e de aço: FluidR3_GM, licença CC BY 3.0.</span>
     </footer>
     <footer class="rodape" id="rodape-teclado" hidden>
       <span>A nota é tocada quando a barra encosta no teclado ou, na partitura, quando chega à linha de leitura.</span>
@@ -176,6 +182,7 @@
   <script src="notacao.js"></script>
   <script src="partitura.js"></script>
   <script src="teclado.js"></script>
+  <script src="violao.js"></script>
   <script src="app.js"></script>
 </body>
 </html>
