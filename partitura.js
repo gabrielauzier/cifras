@@ -4,8 +4,8 @@
  *
  * A notação é desenhada aqui mesmo, em SVG, sem biblioteca. O espaçamento é
  * proporcional ao tempo (cada passo ocupa a mesma largura), o que mantém a pauta
- * em sincronia com a música por uma conta simples. Em troca, não há barras de
- * ligação entre colcheias: cada uma leva a própria bandeirola.
+ * em sincronia com a música por uma conta simples. As colcheias vizinhas do
+ * mesmo tempo são unidas por uma barra; as isoladas levam bandeirola.
  *
  * É comandado pelo teclado.js: Partitura.montar(musica, notas) desenha a música,
  * e Partitura.desenhar(passo) posiciona a pauta e acende as notas que soam.
@@ -96,13 +96,94 @@ window.Partitura = (function () {
     return alterados.includes(grau) ? '\u266E' : '';
   }
 
-  function montarFigura(figura, mao, x, armadura) {
+  /* Medidas da pauta de cada mão: a linha de baixo, o grau dela e o da linha do meio. */
+  function medidas(mao) {
     const direita = mao === 'direita';
     const base = direita ? SOL_BASE : FA_BASE;
     const grauBase = direita ? 30 : 18;          // Mi 4 e Sol 2
-    const meio = grauBase + 4;
+    return { direita, base, grauBase, meio: grauBase + 4, y: (grau) => base - (grau - grauBase) * E / 2 };
+  }
+
+  /*
+   * Junta as colcheias de um compasso em grupos que levam barra de ligação.
+   * A barra mostra a pulsação: une as colcheias vizinhas do mesmo tempo e, quando
+   * dois tempos seguidos da mesma metade do compasso são só de colcheias, une os quatro.
+   * Pausas e notas de outra duração interrompem o grupo.
+   */
+  function agruparColcheias(figurasDaMao, passosPorTempo) {
+    const meioCompasso = passosPorCompasso / 2;
+    const porTempo = [];
+    let atual = null;
+    figurasDaMao.forEach((f) => {
+      const colcheia = f.notas.length > 0 && f.tipo === 'eighth' && f.pontos === 0;
+      const tempo = Math.floor(f.inicio / passosPorTempo);
+      if (colcheia && atual && atual.tempo === tempo && atual.fim === f.inicio) {
+        atual.figuras.push(f);
+        atual.fim = f.inicio + f.dur;
+      } else {
+        atual = colcheia ? { tempo, figuras: [f], ini: f.inicio, fim: f.inicio + f.dur } : null;
+        if (atual) porTempo.push(atual);
+      }
+    });
+    const grupos = [];
+    porTempo.forEach((g) => {
+      g.cheio = g.fim - g.ini === passosPorTempo && g.ini % passosPorTempo === 0;
+      const anterior = grupos[grupos.length - 1];
+      const mesmaMetade = anterior && Math.floor(anterior.ini / meioCompasso) === Math.floor(g.ini / meioCompasso);
+      if (g.cheio && anterior && anterior.cheio && anterior.fim === g.ini && mesmaMetade) {
+        anterior.figuras.push(...g.figuras);
+        anterior.fim = g.fim;
+      } else {
+        grupos.push(g);
+      }
+    });
+    return grupos.filter((g) => g.figuras.length > 1).map((g) => g.figuras);
+  }
+
+  /*
+   * Calcula a barra de um grupo: o lado das hastes, a inclinação e até onde vai
+   * a haste de cada figura. Devolve o desenho da barra e guarda em "hastes" a
+   * ponta de cada haste, que montarFigura usa no lugar da bandeirola.
+   */
+  function montarBarra(grupo, mao, xDe, armadura, hastes) {
+    const m = medidas(mao);
     const bemois = armadura < 0;
-    const y = (grau) => base - (grau - grauBase) * E / 2;
+    const itens = grupo.map((f) => {
+      const graus = f.notas.map((n) => grauDe(n.midi, bemois));
+      return { figura: f, x: xDe(f), grave: Math.min(...graus), aguda: Math.max(...graus) };
+    });
+    // O lado é decidido pela nota mais distante da linha do meio.
+    const acima = Math.max(...itens.map((i) => i.aguda - m.meio));
+    const abaixo = Math.max(...itens.map((i) => m.meio - i.grave));
+    const paraCima = abaixo > acima;
+    const lado = paraCima ? 1 : -1;
+    itens.forEach((i) => {
+      i.hx = i.x + lado * 6.8;
+      i.cabeca = paraCima ? m.y(i.aguda) : m.y(i.grave); // de onde a haste parte
+    });
+    // A barra acompanha o contorno das notas, com inclinação limitada a um espaço da pauta.
+    const primeiro = itens[0], ultimo = itens[itens.length - 1];
+    const subida = Math.max(-E, Math.min(E, ultimo.cabeca - primeiro.cabeca));
+    const inclinacao = subida / (ultimo.hx - primeiro.hx);
+    let y0 = primeiro.cabeca - lado * 3.3 * E;
+    const linha = (x) => y0 + inclinacao * (x - primeiro.hx);
+    // Nenhuma haste pode ficar curta demais: a barra se afasta até todas caberem.
+    const folgas = itens.map((i) => lado * ((i.cabeca - lado * 2.7 * E) - linha(i.hx)));
+    const menor = Math.min(...folgas);
+    if (menor < 0) y0 += lado * menor;
+    itens.forEach((i) => hastes.set(i.figura, { paraCima, ponta: linha(i.hx) }));
+
+    const espessura = lado * 5;
+    const a = [primeiro.hx - 0.9, linha(primeiro.hx)], b = [ultimo.hx + 0.9, linha(ultimo.hx)];
+    return svg('polygon', {
+      class: 'figura__barra',
+      points: [a, b, [b[0], b[1] + espessura], [a[0], a[1] + espessura]].map((p) => p[0].toFixed(1) + ',' + p[1].toFixed(1)).join(' ')
+    });
+  }
+
+  function montarFigura(figura, mao, x, armadura, haste) {
+    const { direita, base, grauBase, meio, y } = medidas(mao);
+    const bemois = armadura < 0;
     const no = svg('g', { class: 'figura figura--' + mao });
 
     if (!figura.notas.length) {
@@ -121,7 +202,8 @@ window.Partitura = (function () {
 
     const notas = figura.notas.map((n) => ({ midi: n.midi, dedo: n.dedo, grau: grauDe(n.midi, bemois) })).sort((a, b) => a.grau - b.grau);
     const grave = notas[0], aguda = notas[notas.length - 1];
-    const paraCima = grave.grau + aguda.grau < 2 * meio; // haste para cima abaixo da linha do meio
+    // Haste para cima abaixo da linha do meio; num grupo com barra, quem decide é o grupo.
+    const paraCima = haste ? haste.paraCima : grave.grau + aguda.grau < 2 * meio;
     const oca = figura.tipo === 'whole' || figura.tipo === 'half';
 
     notas.forEach((nota) => {
@@ -144,17 +226,18 @@ window.Partitura = (function () {
     if (figura.tipo !== 'whole') {
       const hx = paraCima ? x + 6.8 : x - 6.8;
       const y1 = paraCima ? y(grave.grau) : y(aguda.grau);
-      const y2 = paraCima ? y(aguda.grau) - 3.3 * E : y(grave.grau) + 3.3 * E;
+      const y2 = haste ? haste.ponta : (paraCima ? y(aguda.grau) - 3.3 * E : y(grave.grau) + 3.3 * E);
       let d = 'M' + hx + ' ' + y1 + ' L' + hx + ' ' + y2;
-      if (figura.tipo === 'eighth' || figura.tipo === '16th') d += paraCima ? ' c2 9 12 11 9 23' : ' c2 -9 12 -11 9 -23';
-      if (figura.tipo === '16th') d += paraCima ? ' M' + hx + ' ' + (y2 + 8) + ' c2 9 12 11 9 23' : ' M' + hx + ' ' + (y2 - 8) + ' c2 -9 12 -11 9 -23';
+      // Bandeirola só nas colcheias isoladas; as agrupadas vão até a barra.
+      if (!haste && (figura.tipo === 'eighth' || figura.tipo === '16th')) d += paraCima ? ' c2 9 12 11 9 23' : ' c2 -9 12 -11 9 -23';
+      if (!haste && figura.tipo === '16th') d += paraCima ? ' M' + hx + ' ' + (y2 + 8) + ' c2 9 12 11 9 23' : ' M' + hx + ' ' + (y2 - 8) + ' c2 -9 12 -11 9 -23';
       no.appendChild(svg('path', { class: 'figura__traco', d }));
     }
 
     // Dedos: acima da pauta de cima, com o da nota mais aguda no alto; abaixo da de baixo.
     const dedos = notas.filter((n) => n.dedo).reverse();
     dedos.forEach((nota, i) => {
-      const yDedo = direita ? 48 - (dedos.length - 1 - i) * 14 : 272 + i * 14;
+      const yDedo = direita ? 44 - (dedos.length - 1 - i) * 13 : 274 + i * 13;
       no.appendChild(svg('text', { class: 'figura__dedo', x, y: yDedo }, String(nota.dedo)));
     });
     return no;
@@ -185,10 +268,16 @@ window.Partitura = (function () {
       grupo.appendChild(svg('line', { class: 'pauta__barra', x1: xBarra, x2: xBarra, y1: SOL_BASE - 4 * E, y2: FA_BASE }));
       grupo.appendChild(svg('text', { class: 'pauta__numero', x: xBarra + 6, y: 16 }, String(c + 1)));
       const doCompasso = [];
+      const xDe = (figura) => X0 + (c * passosPorCompasso + figura.inicio) * PX;
       ['direita', 'esquerda'].forEach((mao) => {
+        // As barras são desenhadas antes, para as hastes saberem até onde ir.
+        const hastes = new Map();
+        agruparColcheias(compasso[mao], convertida.passosPorTempo).forEach((colcheias) => {
+          grupo.appendChild(montarBarra(colcheias, mao, xDe, armadura, hastes));
+        });
         compasso[mao].forEach((figura) => {
           const ini = c * passosPorCompasso + figura.inicio;
-          const no = montarFigura(figura, mao, X0 + ini * PX, armadura);
+          const no = montarFigura(figura, mao, xDe(figura), armadura, hastes.get(figura));
           grupo.appendChild(no);
           if (figura.notas.length) {
             const registro = { ini, fim: ini + figura.dur, no };

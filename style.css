@@ -789,6 +789,8 @@ input:focus-visible,
 .figura__traco { fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
 .figura__ponto, .figura__acidente, .figura--pausa rect, .figura--pausa text { fill: currentColor; }
 .figura__suplementar { stroke: #8a91a0; stroke-width: 1.4; }
+/* A barra de ligação pertence a várias notas, então fica sempre na cor neutra */
+.figura__barra { fill: var(--texto); }
 
 .figura__dedo { display: none; fill: var(--texto-fraco); font-family: var(--mono); font-size: 12px; font-weight: 700; text-anchor: middle; }
 .palco--dedos .figura__dedo { display: inline; }
