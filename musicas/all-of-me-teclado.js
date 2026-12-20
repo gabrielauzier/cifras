@@ -22,6 +22,7 @@
   titulo: 'All of Me',
   artista: 'John Legend',
   tom: 'Sol maior',
+  armadura: 1, // sustenidos na armadura; bemóis são negativos
   bpm: 125,
   temposPorCompasso: 4,
   passosPorTempo: 2,
