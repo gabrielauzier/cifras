@@ -223,6 +223,8 @@ window.Teclado = (function () {
     passosPorCompasso = musica.temposPorCompasso * musica.passosPorTempo;
     notas = window.Dedilhado.calcular(lerNotas(musica));
     montarTeclas(Math.min(...notas.map((n) => n.midi)), Math.max(...notas.map((n) => n.midi)));
+    window.Partitura.montar(musica, notas);
+    mostrarModo(modoDoEndereco());
     const compassos = musica.maos.direita.length;
     totalPassos = compassos * passosPorCompasso;
 
@@ -257,6 +259,7 @@ window.Teclado = (function () {
 
   function desenhar() {
     camada.style.transform = 'translateY(' + passo * PX_POR_PASSO + 'px)';
+    if (modo === 'partitura') window.Partitura.desenhar(passo);
 
     const agora = new Map();
     for (const nota of notas) {
@@ -369,6 +372,39 @@ window.Teclado = (function () {
     const fator = e.deltaMode === 1 ? 32 : 1;
     irPara(passo + (e.deltaY * fator) / PX_POR_PASSO);
   }, { passive: false });
+
+  /* ---------- Modo de exibição: notas descendo (rolo) ou partitura ---------- */
+
+  const pauta = document.getElementById('pauta');
+  const modos = document.getElementById('modos');
+  let modo = 'rolo';
+
+  // O endereço guarda o modo como terceira parte: #all-of-me/teclado/partitura
+  function modoDoEndereco() {
+    return decodeURIComponent(location.hash).split('/')[2] === 'partitura' ? 'partitura' : 'rolo';
+  }
+
+  function mostrarModo(qual) {
+    modo = qual === 'partitura' ? 'partitura' : 'rolo';
+    rolo.hidden = modo !== 'rolo';
+    pauta.hidden = modo !== 'partitura';
+    modos.querySelectorAll('button').forEach((botao) => {
+      botao.setAttribute('aria-pressed', String(botao.dataset.modo === modo));
+    });
+    if (dados) desenhar();
+  }
+
+  modos.addEventListener('click', (e) => {
+    const botao = e.target.closest('button[data-modo]');
+    if (!botao) return;
+    mostrarModo(botao.dataset.modo);
+    // Atualiza o endereço sem recarregar a música, para a posição não se perder.
+    const partes = decodeURIComponent(location.hash.slice(1)).split('/').slice(0, 2);
+    if (modo === 'partitura') partes[2] = 'partitura';
+    history.replaceState(null, '', '#' + partes.join('/'));
+  });
+
+  window.Partitura.aoPercorrer = (passos) => { if (dados) irPara(passo + passos); };
 
   // Mostra ou esconde o dedo sugerido nas barras e nas teclas.
   const palco = document.getElementById('palco');

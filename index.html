@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="icones/icone-apple-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Music&display=swap">
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -77,6 +77,10 @@
           </button>
           <input type="range" id="volume" aria-label="Volume" min="0" max="100" step="1" value="70">
         </div>
+        <div class="modos" id="modos" role="group" aria-label="Como as notas aparecem">
+          <button type="button" data-modo="rolo" aria-pressed="true">Notas descendo</button>
+          <button type="button" data-modo="partitura" aria-pressed="false">Partitura</button>
+        </div>
         <button type="button" class="alternar" id="dedos" aria-pressed="true">Dedos</button>
         <div class="palco__legenda">
           <span><i class="amostra amostra--esquerda" aria-hidden="true"></i>Mão esquerda</span>
@@ -85,6 +89,14 @@
       </div>
       <div class="rolo" id="rolo" role="img" aria-label="Notas descendo em direção ao teclado">
         <div class="rolo__notas" id="rolo-notas"></div>
+      </div>
+      <!-- Modo partitura: duas pautas correndo sob uma linha fixa de leitura -->
+      <div class="pauta" id="pauta" role="img" aria-label="Partitura em duas pautas, correndo sob uma linha fixa de leitura" hidden>
+        <div class="pauta__palco">
+          <svg class="pauta__faixa" id="pauta-faixa" aria-hidden="true" height="300"></svg>
+          <svg class="pauta__claves" id="pauta-claves" aria-hidden="true" height="300"></svg>
+          <span class="pauta__leitura" aria-hidden="true"></span>
+        </div>
       </div>
       <div class="linha-de-toque" aria-hidden="true"></div>
       <div class="teclas" id="teclas" role="img" aria-label="Teclado"></div>
@@ -147,7 +159,7 @@
       <span>h = hammer-on · p = pull-off · ↓ para baixo · ↑ para cima</span>
     </footer>
     <footer class="rodape" id="rodape-teclado" hidden>
-      <span>A nota é tocada quando a barra encosta no teclado; o comprimento da barra é a duração.</span>
+      <span>A nota é tocada quando a barra encosta no teclado ou, na partitura, quando chega à linha de leitura.</span>
       <span>O número é o dedo sugerido: 1 é o polegar e 5 é o mínimo.</span>
       <span>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</span>
     </footer>
@@ -160,6 +172,8 @@
   <!-- Versões para teclado: cada arquivo acrescenta uma música a window.TECLADOS -->
   <script src="musicas/all-of-me-teclado.js"></script>
   <script src="dedilhado.js"></script>
+  <script src="notacao.js"></script>
+  <script src="partitura.js"></script>
   <script src="teclado.js"></script>
   <script src="app.js"></script>
 </body>
