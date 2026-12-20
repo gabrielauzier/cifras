@@ -48,7 +48,7 @@
       dados.pedido = new Promise((resolver) => {
         if (window.SONS && window.SONS[dados.banco]) { resolver(true); return; }
         const script = document.createElement('script');
-        script.src = dados.arquivo;
+        script.src = window.comVersao(dados.arquivo);
         script.onload = () => resolver(Boolean(window.SONS && window.SONS[dados.banco]));
         script.onerror = () => resolver(false);
         document.head.appendChild(script);

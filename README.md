@@ -32,6 +32,22 @@ O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`.
 | `sons/` | Gravações de piano, carregadas quando o som é ligado |
 | `musicas/` | Um arquivo por música e por instrumento |
 | `pesquisa/` | Material de base sobre dedilhado de teclado |
+| `ferramentas/` | Scripts de manutenção do site |
+
+## Antes de publicar
+
+Rode `python ferramentas/versionar.py` da pasta do site e inclua o `index.html` no commit.
+
+O GitHub Pages manda o navegador guardar cada arquivo por dez minutos. Sem isso, logo depois de
+uma publicação o navegador pode juntar um `index.html` guardado com um `app.js` novo (ou o
+contrário) e a página quebra até o cache vencer. O script carimba em cada endereço do
+`index.html` as oito primeiras letras do hash do arquivo (`app.js?v=1a2b3c4d`), de modo que cada
+página sempre carrega os arquivos da sua própria versão e o navegador só baixa de novo o que
+mudou: os bancos de som de `sons/`, que pesam alguns megabytes, continuam vindo do cache. Esses
+são carregados por JavaScript, então a versão deles vai em `window.VERSOES`, no começo do
+`index.html`.
+
+Para só conferir, sem gravar: `python ferramentas/versionar.py --conferir`.
 
 ## Letras
 

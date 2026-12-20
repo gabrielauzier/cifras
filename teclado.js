@@ -79,7 +79,7 @@ window.Teclado = (function () {
       pedidoDoPiano = new Promise((resolver) => {
         if (window.SONS && window.SONS.piano) { resolver(true); return; }
         const script = document.createElement('script');
-        script.src = 'sons/piano.js';
+        script.src = window.comVersao('sons/piano.js');
         script.onload = () => resolver(Boolean(window.SONS && window.SONS.piano));
         script.onerror = () => resolver(false);
         document.head.appendChild(script);

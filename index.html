@@ -5,18 +5,31 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Cifras</title>
   <!-- Instalação como aplicativo: abre em tela cheia pelo ícone da tela de início -->
-  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="manifest" href="manifest.webmanifest?v=464725fa">
   <meta name="theme-color" content="#14161a">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="Cifras">
-  <link rel="icon" href="icones/icone-192.png">
-  <link rel="apple-touch-icon" href="icones/icone-apple-180.png">
+  <link rel="icon" href="icones/icone-192.png?v=b5475958">
+  <link rel="apple-touch-icon" href="icones/icone-apple-180.png?v=f006f801">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Noto+Music&display=swap">
-  <link rel="stylesheet" href="style.css">
+  <!-- Versões dos arquivos, carimbadas por ferramentas/versionar.py -->
+  <script>
+    window.VERSOES = {
+      "sons/piano.js": "5facd4ae",
+      "sons/violao.js": "f19b485b",
+      "sons/violao-aco.js": "758345d7"
+    };
+    // Os carregadores dos bancos de som pedem o endereço por aqui.
+    window.comVersao = function (caminho) {
+      return window.VERSOES[caminho] ? caminho + '?v=' + window.VERSOES[caminho] : caminho;
+    };
+  </script>
+
+  <link rel="stylesheet" href="style.css?v=94a23f75">
 </head>
 <body>
   <div class="app">
@@ -295,22 +308,22 @@
     </footer>
   </div>
 
-  <script src="acordes.js"></script>
+  <script src="acordes.js?v=ffe6847f"></script>
   <!-- Repertório: cada arquivo acrescenta uma música a window.MUSICAS -->
-  <script src="musicas/ressuscita-me.js"></script>
-  <script src="musicas/all-of-me.js"></script>
+  <script src="musicas/ressuscita-me.js?v=0f40bc01"></script>
+  <script src="musicas/all-of-me.js?v=136a4049"></script>
   <!-- Versões para teclado: cada arquivo acrescenta uma música a window.TECLADOS -->
-  <script src="musicas/all-of-me-teclado.js"></script>
-  <script src="musicas/ressuscita-me-teclado.js"></script>
-  <script src="dedilhado.js"></script>
-  <script src="notacao.js"></script>
-  <script src="partitura.js"></script>
-  <script src="teclado.js"></script>
-  <script src="violao.js"></script>
+  <script src="musicas/all-of-me-teclado.js?v=a5ef5fe2"></script>
+  <script src="musicas/ressuscita-me-teclado.js?v=8e56ad92"></script>
+  <script src="dedilhado.js?v=b686973b"></script>
+  <script src="notacao.js?v=1f5b1b03"></script>
+  <script src="partitura.js?v=bf3852dc"></script>
+  <script src="teclado.js?v=0eeb3382"></script>
+  <script src="violao.js?v=d7f30328"></script>
   <!-- Versões para voz: cada arquivo acrescenta uma melodia a window.VOZES -->
-  <script src="musicas/ressuscita-me-voz.js"></script>
-  <script src="musicas/all-of-me-voz.js"></script>
-  <script src="voz.js"></script>
-  <script src="app.js"></script>
+  <script src="musicas/ressuscita-me-voz.js?v=dd22c75e"></script>
+  <script src="musicas/all-of-me-voz.js?v=9edea8d8"></script>
+  <script src="voz.js?v=3b2b8599"></script>
+  <script src="app.js?v=d7511806"></script>
 </body>
 </html>
