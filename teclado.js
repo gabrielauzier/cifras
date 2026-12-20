@@ -9,6 +9,7 @@ window.Teclado = (function () {
   const NOMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const PRETAS = [1, 3, 6, 8, 10];
   const PX_POR_PASSO = 40;  // altura de um passo (meio tempo) no rolo
+  const SOLTAR_ANTES = 0.4; // passos antes do fim da nota em que a tecla sobe
 
   const rolo = document.getElementById('rolo');
   const camada = document.getElementById('rolo-notas');
@@ -259,7 +260,9 @@ window.Teclado = (function () {
     const agora = new Map();
     for (const nota of notas) {
       if (nota.ini > passo) break;
-      if (passo < nota.ini + nota.dur) agora.set(nota.midi, nota);
+      // A tecla solta um pouco antes do fim da nota, para subir e descer de novo
+      // quando a mesma tecla é tocada duas vezes seguidas.
+      if (passo < nota.ini + nota.dur - SOLTAR_ANTES) agora.set(nota.midi, nota);
     }
     acesas.forEach((nota, midi) => {
       if (agora.get(midi) !== nota) {

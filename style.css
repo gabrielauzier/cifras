@@ -549,8 +549,58 @@ input:focus-visible,
 
 .tecla--branca { position: relative; }
 
-.tecla--direita { background: var(--destaque); }
-.tecla--esquerda { background: var(--mao-esquerda); }
+/*
+ * Tecla afundando: em repouso, uma borda mais escura na frente dá volume à tecla.
+ * Pressionada, ela desce, a borda encolhe, e as vizinhas e a tampa do teclado
+ * fazem sombra sobre ela.
+ */
+
+.teclas { --afundar: 6px; padding-bottom: 10px; overflow: hidden; }
+
+.tecla {
+  transition: transform 70ms ease-out, box-shadow 70ms ease-out, background-color 70ms ease-out;
+}
+
+.tecla--branca {
+  padding-bottom: 18px;
+  box-shadow: inset 0 -12px 0 #cfc9ba, inset 0 1px 0 #fff;
+}
+
+.tecla--preta {
+  z-index: 2;
+  background: #16181d;
+  box-shadow: inset 0 -11px 0 #000, inset 0 1px 0 #3a3f4a, inset 2px 0 0 #23262d, inset -2px 0 0 #23262d, 0 4px 5px rgba(0, 0, 0, 0.55);
+}
+
+.tecla--direita { --cor-da-tecla: var(--destaque); }
+.tecla--esquerda { --cor-da-tecla: var(--mao-esquerda); }
+
+.tecla--branca.tecla--direita,
+.tecla--branca.tecla--esquerda {
+  background: var(--cor-da-tecla);
+  transform: translateY(var(--afundar));
+  box-shadow:
+    inset 0 -5px 0 rgba(0, 0, 0, 0.28),
+    inset 0 28px 18px -8px rgba(0, 0, 0, 0.6),
+    inset 6px 0 7px -4px rgba(0, 0, 0, 0.55),
+    inset -6px 0 7px -4px rgba(0, 0, 0, 0.55);
+}
+
+.tecla--preta.tecla--direita,
+.tecla--preta.tecla--esquerda {
+  background: var(--cor-da-tecla);
+  transform: translateY(calc(var(--afundar) - 2px));
+  box-shadow:
+    inset 0 -4px 0 rgba(0, 0, 0, 0.4),
+    inset 0 28px 18px -8px rgba(0, 0, 0, 0.6),
+    inset 4px 0 5px -3px rgba(0, 0, 0, 0.5),
+    inset -4px 0 5px -3px rgba(0, 0, 0, 0.5),
+    0 1px 2px rgba(0, 0, 0, 0.5);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tecla { transition: none; }
+}
 
 /* Mãos abaixo do teclado, visíveis junto com os dedos sugeridos */
 
@@ -756,7 +806,9 @@ input:focus-visible,
   /* Teclado: mais altura para as notas, sem as mãos */
   .rolo { min-height: 90px; }
   .teclas { flex-basis: clamp(64px, 24vh, 120px); }
-  .tecla--branca { padding-bottom: 3px; font-size: 9px; }
+  .teclas { --afundar: 4px; padding-bottom: 6px; }
+  .tecla--branca { padding-bottom: 9px; font-size: 9px; box-shadow: inset 0 -7px 0 #cfc9ba, inset 0 1px 0 #fff; }
+  .tecla--preta { box-shadow: inset 0 -7px 0 #000, inset 0 1px 0 #3a3f4a, 0 3px 4px rgba(0, 0, 0, 0.55); }
   .maos, .palco--dedos .maos { display: none; }
   .palco__posicao input { min-width: 60px; }
   .alternar { min-height: 32px; padding: 0 10px; }
