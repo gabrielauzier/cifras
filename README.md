@@ -49,6 +49,7 @@ O primeiro texto é a linha de acordes, e a posição de cada acorde indica em q
 
 - **Violão:** copie um arquivo de `musicas/`, troque os dados e inclua o `<script>` dele no `index.html`. O formato está explicado no começo de `musicas/ressuscita-me.js`.
 - **Violão com som:** se as frases com tablatura tiverem `ritmo` (quantas semicolcheias cada coluna dura) e a música tiver `andamento`, a reprodução toca as notas com timbre de violão de nylon e muda a cor de cada número enquanto ele soa. Em Ressuscita-me, o ritmo foi medido na videoaula e é aproximado. O controle tem um botão que troca o timbre entre nylon e aço. O som fica em `violao.js` e as gravações em `sons/violao.js` (nylon) e `sons/violao-aco.js` (aço), ambas do FluidR3_GM, CC BY 3.0.
+- **Voz:** o formato está explicado no começo de `musicas/ressuscita-me-voz.js`. Cada nota é escrita como `início:duração:nota[:sílaba]`, em segundos e número MIDI. A tela fica em `voz.js`: as notas passam na horizontal, na linha da sua altura, e uma guia sintetizada toca a melodia. A melodia de Ressuscita-me foi extraída por programa e ainda não foi conferida de ouvido.
 - **Teclado:** o formato está explicado no começo de `musicas/all-of-me-teclado.js`. Cada nota é escrita como `passo:notas:duração`, em um texto por compasso.
 
 ## Sobre o dedilhado

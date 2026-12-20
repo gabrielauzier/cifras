@@ -32,6 +32,7 @@
       <div class="instrumentos" id="instrumentos" role="group" aria-label="Instrumento" hidden>
         <button type="button" data-instrumento="violao" aria-pressed="true">Violão</button>
         <button type="button" data-instrumento="teclado" aria-pressed="false">Teclado</button>
+        <button type="button" data-instrumento="voz" aria-pressed="false">Voz</button>
       </div>
       <button type="button" class="botao botao--icone" id="tela-cheia" aria-pressed="false" aria-label="Tela cheia" hidden>
         <svg class="icone-entrar" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"></path><path d="M20 9V4h-5"></path><path d="M4 15v5h5"></path><path d="M20 15v5h-5"></path></svg>
@@ -135,6 +136,43 @@
       </div>
     </main>
 
+    <!-- Tela de voz: as notas passam na horizontal, cada uma na linha da sua altura -->
+    <main class="canto" id="canto" hidden>
+      <div class="palco__barra">
+        <label class="palco__posicao">
+          <span><output id="voz-tempo">0:00</output> de <span id="voz-total">0:00</span></span>
+          <input type="range" id="voz-posicao" min="0" max="0" step="1" value="0" aria-label="Posição na música">
+        </label>
+        <div class="oitava" role="group" aria-label="Oitava da guia">
+          <span>Oitava</span>
+          <button type="button" id="voz-oitava-menos" aria-label="Guia uma oitava abaixo">−</button>
+          <output id="voz-oitava" aria-live="polite">Original</output>
+          <button type="button" id="voz-oitava-mais" aria-label="Guia uma oitava acima">+</button>
+        </div>
+        <div class="som" role="group" aria-label="Som da guia">
+          <button type="button" class="som__mudo" id="voz-mudo" aria-pressed="false" aria-label="Silenciar a guia">
+            <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
+            <svg class="icone-mudo" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M16 9.5l5 5"></path><path d="M21 9.5l-5 5"></path></svg>
+          </button>
+          <input type="range" id="voz-volume" aria-label="Volume da guia" min="0" max="100" step="1" value="70">
+        </div>
+        <div class="palco__legenda canto__legenda">
+          <span><i class="amostra-voz" aria-hidden="true"></i>a cantar</span>
+          <span><i class="amostra-voz amostra-voz--agora" aria-hidden="true"></i>agora</span>
+          <span><i class="amostra-voz amostra-voz--passada" aria-hidden="true"></i>já cantada</span>
+        </div>
+      </div>
+      <div class="canto__corpo">
+        <div class="canto__nomes" id="voz-nomes" aria-hidden="true"></div>
+        <div class="canto__rolo" id="voz-rolo" role="img" aria-label="Melodia da voz: cada barra é uma nota, na linha da sua altura. As barras andam para a esquerda e são cantadas ao tocar a linha branca.">
+          <div class="canto__faixas" id="voz-faixas"></div>
+          <div class="canto__notas" id="voz-notas"></div>
+          <span class="canto__sombra" aria-hidden="true"></span>
+          <span class="canto__leitura" aria-hidden="true"></span>
+        </div>
+      </div>
+    </main>
+
     <div class="controle" id="controle" role="group" aria-label="Rolagem automática" hidden>
       <button type="button" class="controle__tocar" id="tocar" aria-label="Iniciar rolagem">
         <svg class="icone-tocar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"></path></svg>
@@ -170,6 +208,11 @@
       <span>Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
       <span>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</span>
     </footer>
+    <footer class="rodape" id="rodape-voz" hidden>
+      <span>Cante a nota quando a barra encostar na linha branca e segure enquanto ela passa.</span>
+      <span>A vírgula no alto marca onde respirar.</span>
+      <span>Role o mouse sobre as notas, arraste ou use a barra de posição para percorrer a música.</span>
+    </footer>
   </div>
 
   <script src="acordes.js"></script>
@@ -183,6 +226,9 @@
   <script src="partitura.js"></script>
   <script src="teclado.js"></script>
   <script src="violao.js"></script>
+  <!-- Versões para voz: cada arquivo acrescenta uma melodia a window.VOZES -->
+  <script src="musicas/ressuscita-me-voz.js"></script>
+  <script src="voz.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

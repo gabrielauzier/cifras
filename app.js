@@ -375,34 +375,48 @@
     return TECLADOS.find((t) => t.id === musica.id) || null;
   }
 
+  const VOZES = window.VOZES || [];
+  const canto = document.getElementById('canto');
+
+  function vozDe(musica) {
+    return VOZES.find((v) => v.id === musica.id) || null;
+  }
+
   /* Mostra a tela do instrumento pedido, se a música tiver uma versão para ele. */
   function mostrarInstrumento(qual) {
     pausar();
     const teclado = tecladoDe(musicaAtual);
-    instrumento = qual === 'teclado' && teclado ? 'teclado' : 'violao';
+    const voz = vozDe(musicaAtual);
+    instrumento = qual === 'teclado' && teclado ? 'teclado' : qual === 'voz' && voz ? 'voz' : 'violao';
     const noTeclado = instrumento === 'teclado';
+    const naVoz = instrumento === 'voz';
+    const foraDoViolao = noTeclado || naVoz;
 
-    instrumentos.hidden = !teclado;
+    instrumentos.hidden = !teclado && !voz;
     instrumentos.querySelectorAll('button').forEach((botao) => {
       botao.setAttribute('aria-pressed', String(botao.dataset.instrumento === instrumento));
+      if (botao.dataset.instrumento === 'teclado') botao.hidden = !teclado;
+      if (botao.dataset.instrumento === 'voz') botao.hidden = !voz;
     });
-    pista.hidden = noTeclado;
-    nav.hidden = noTeclado;
+    pista.hidden = foraDoViolao;
+    nav.hidden = foraDoViolao;
     palco.hidden = !noTeclado;
-    document.getElementById('rodape-violao').hidden = noTeclado;
+    canto.hidden = !naVoz;
+    document.getElementById('rodape-violao').hidden = foraDoViolao;
     document.getElementById('rodape-teclado').hidden = !noTeclado;
+    document.getElementById('rodape-voz').hidden = !naVoz;
 
-    // No teclado, a caixa flutuante cobriria as teclas: o controle vai para a
-    // barra de compasso e fica sempre visível.
-    if (noTeclado) {
-      palco.querySelector('.palco__barra').appendChild(controle);
+    // No teclado e na voz, a caixa flutuante cobriria as notas: o controle vai
+    // para a barra de posição e fica sempre visível.
+    if (foraDoViolao) {
+      (noTeclado ? palco : canto).querySelector('.palco__barra').appendChild(controle);
     } else {
-      palco.after(controle);
+      canto.after(controle);
     }
-    controle.classList.toggle('controle--embutido', noTeclado);
-    controle.hidden = !noTeclado;
-    botaoRolagem.hidden = noTeclado;
-    botaoSom.hidden = noTeclado || !colunasDaMusica.some((c) => c.ritmo);
+    controle.classList.toggle('controle--embutido', foraDoViolao);
+    controle.hidden = !foraDoViolao;
+    botaoRolagem.hidden = foraDoViolao;
+    botaoSom.hidden = foraDoViolao || !colunasDaMusica.some((c) => c.ritmo);
     botaoTimbre.hidden = botaoSom.hidden;
     botaoRolagem.setAttribute('aria-expanded', 'false');
 
@@ -410,6 +424,9 @@
       window.Teclado.montar(teclado);
       document.getElementById('subtitulo').textContent =
         teclado.artista + ' · teclado · tom de ' + teclado.tom + ' · ' + teclado.bpm + ' bpm';
+    } else if (naVoz) {
+      window.Voz.montar(voz);
+      document.getElementById('subtitulo').textContent = voz.artista + ' · voz · tom de ' + voz.tom;
     } else {
       document.getElementById('subtitulo').textContent =
         musicaAtual.subtitulo + (musicaAtual.capotraste ? ' · capotraste na ' + musicaAtual.capotraste : '');
@@ -417,6 +434,7 @@
   }
 
   window.Teclado.aoTerminar = () => pausar();
+  window.Voz.aoTerminar = () => pausar();
 
   /* ---------- Rolagem: a roda vertical do mouse move na horizontal ---------- */
 
@@ -654,8 +672,8 @@
   function iniciar() {
     // Em telas baixas, o CSS usa esta classe para esconder o topo enquanto toca.
     document.querySelector('.app').classList.add('app--tocando');
-    if (instrumento === 'teclado') {
-      window.Teclado.tocar();
+    if (instrumento !== 'violao') {
+      (instrumento === 'voz' ? window.Voz : window.Teclado).tocar();
       tocando = true;
       tocar.classList.add('tocando');
       tocar.setAttribute('aria-label', 'Pausar');
@@ -684,6 +702,7 @@
     document.querySelector('.app').classList.remove('app--tocando');
     tocando = false;
     window.Teclado.pausar();
+    window.Voz.pausar();
     window.Violao.silenciar();
     cancelAnimationFrame(quadro);
     tocar.classList.remove('tocando');
@@ -693,6 +712,7 @@
   function definirVelocidade(valor) {
     velocidade = Math.min(VEL_MAX, Math.max(VEL_MIN, valor));
     window.Teclado.definirVelocidade(velocidade);
+    window.Voz.definirVelocidade(velocidade);
     campoVelocidade.value = String(velocidade);
     valorVelocidade.textContent = velocidade.toFixed(2).replace('.', ',') + '×';
   }
@@ -750,7 +770,7 @@
     seletor.appendChild(opcao);
   });
 
-  // O endereço guarda a música e, se for o caso, o instrumento: #all-of-me/teclado
+  // O endereço guarda a música e, se for o caso, o instrumento: #all-of-me/teclado, #ressuscita-me/voz
   function lerEndereco() {
     const [id, qual] = decodeURIComponent(location.hash.slice(1)).split('/');
     return { musica: MUSICAS.find((m) => m.id === id) || MUSICAS[0], instrumento: qual || 'violao' };
@@ -765,14 +785,15 @@
   }
 
   seletor.addEventListener('change', () => {
-    // Mantém o teclado ao trocar de música, se a nova música também tiver.
+    // Mantém o instrumento ao trocar de música, se a nova música também tiver.
     const nova = MUSICAS.find((m) => m.id === seletor.value);
-    location.hash = seletor.value + (instrumento === 'teclado' && tecladoDe(nova) ? '/teclado' : '');
+    const mantem = (instrumento === 'teclado' && tecladoDe(nova)) || (instrumento === 'voz' && vozDe(nova));
+    location.hash = seletor.value + (mantem ? '/' + instrumento : '');
   });
   instrumentos.addEventListener('click', (e) => {
     const botao = e.target.closest('button[data-instrumento]');
     if (!botao) return;
-    location.hash = musicaAtual.id + (botao.dataset.instrumento === 'teclado' ? '/teclado' : '');
+    location.hash = musicaAtual.id + (botao.dataset.instrumento === 'violao' ? '' : '/' + botao.dataset.instrumento);
   });
   window.addEventListener('hashchange', mostrarMusicaDoEndereco);
   mostrarMusicaDoEndereco();
