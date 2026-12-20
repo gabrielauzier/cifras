@@ -741,23 +741,33 @@ input:focus-visible,
   --linhas: 20;
   --nota-passada: color-mix(in srgb, var(--destaque) 38%, var(--painel));
   --alt-barra: 48px;     /* barra do acompanhamento */
-  --alt-acomp: 168px;    /* faixa das notas do acompanhamento */
+  --alt-acomp: 112px;    /* faixa das notas do acompanhamento, no modo normal */
+  --acomp: #9b87f5;      /* cor do acompanhamento no fundo da grade, no modo de edição */
+  --alt-letra: 44px;     /* linha Letra, acima das linhas de altura */
   flex: 1 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
   /* a voz nunca fica menor que as suas linhas; se não couber, o corpo rola */
-  grid-template-rows: minmax(calc(var(--linhas) * 16px), 1fr) var(--alt-barra) var(--alt-acomp);
+  grid-template-rows: var(--alt-letra) minmax(calc(var(--linhas) * 16px), 1fr) var(--alt-barra) var(--alt-acomp);
   padding: 18px 28px 8px;
   overflow-y: auto;
 }
 /* Sem acompanhamento, a voz ocupa a altura toda */
-.canto__corpo--sem-acomp { grid-template-rows: minmax(0, 1fr); }
+.canto__corpo--sem-acomp { grid-template-rows: var(--alt-letra) minmax(calc(var(--linhas) * 16px), 1fr); }
+/* Sem letra e fora da edição, a linha Letra some */
+.canto__corpo--sem-letra { --alt-letra: 0px; }
+.canto__corpo--sem-letra .canto__letra, .canto__corpo--sem-letra .canto__letra-rotulo { display: none; }
 .canto__corpo--sem-acomp .acomp__barra, .canto__corpo--sem-acomp .acomp__rolo, .canto__corpo--sem-acomp .acomp__teclas { display: none; }
+/* No modo de edição o acompanhamento vai para o fundo da grade: a faixa própria some */
+.canto__corpo--acomp-no-fundo { grid-template-rows: var(--alt-letra) minmax(calc(var(--linhas) * 16px), 1fr) var(--alt-barra); }
+.canto__corpo--acomp-no-fundo .acomp__rolo, .canto__corpo--acomp-no-fundo .acomp__teclas { display: none; }
+.acomp__barra .acomp__legenda--fundo, .canto__corpo--acomp-no-fundo .acomp__barra .acomp__legenda--faixa { display: none; }
+.canto__corpo--acomp-no-fundo .acomp__barra .acomp__legenda--fundo { display: flex; }
 
 .canto__nomes, .canto__faixas { display: flex; flex-direction: column; }
 /* Cada linha tem pelo menos a altura da barra mais a da sílaba */
-.canto__nomes { grid-column: 1; grid-row: 1; min-height: calc(var(--linhas) * 16px); padding-top: 1px; }
+.canto__nomes { grid-column: 1; grid-row: 2; min-height: calc(var(--linhas) * 16px); padding-top: 1px; }
 
 .canto__nome { flex: 1 1 0; min-height: 0; display: flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
 .canto__nome:hover span { filter: brightness(1.25); }
@@ -775,6 +785,8 @@ input:focus-visible,
   font-weight: 700;
 }
 .canto__nome--sustenido span { border-color: var(--linha-forte); background: var(--painel); color: var(--texto-fraco); font-size: 11px; }
+/* Linha em que o acompanhamento soa: nome em roxo. A voz, definida logo abaixo, tem prioridade. */
+.canto__nome--fundo span { border-color: var(--acomp); background: color-mix(in srgb, var(--acomp) 45%, var(--fundo)); color: var(--texto); }
 .canto__nome--acesa span { border-color: var(--destaque); background: var(--destaque); color: var(--fundo); }
 /* Linha destacada pelo clique no nome: contorno claro no nome e a faixa inteira realçada */
 .canto__nome--escolhida span { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); color: #fff; }
@@ -840,6 +852,54 @@ input:focus-visible,
 .canto__nota--passada .canto__silaba { color: #8d94a1; }
 .canto__nota--agora .canto__barra { background: #fff3dc; box-shadow: 0 0 12px var(--destaque), 0 0 2px #fff; }
 .canto__nota--agora .canto__silaba { color: #fff; }
+
+/* Linha Letra: uma ficha por nota, todas na mesma altura */
+.canto__letra-rotulo { grid-column: 1; grid-row: 1; display: flex; align-items: center; }
+.canto__letra-rotulo span { width: 64px; height: 26px; display: flex; align-items: center; justify-content: center; border-radius: 8px; background: var(--linha); color: var(--texto); font-size: 12px; font-weight: 700; letter-spacing: 0.04em; }
+.canto__letra { flex: 0 0 var(--alt-letra); position: relative; box-sizing: border-box; border-bottom: 2px solid #343945; background: #20242c; }
+.canto__fichas { position: absolute; top: 0; bottom: 0; left: var(--leitura); will-change: transform; }
+.canto__ficha {
+  position: absolute;
+  top: 6px;
+  height: 31px;
+  box-sizing: border-box;
+  padding: 0 1px 6px;
+  display: flex;
+  align-items: flex-end;
+  /* o traço embaixo tem a largura da ficha, que é a duração da nota */
+  border: 0;
+  border-bottom: 3px solid var(--linha-forte);
+  border-radius: 0;
+  background: none;
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;      /* em nota curta o texto é cortado, para não cair sobre a sílaba vizinha */
+  cursor: pointer;
+}
+/* A ficha apontada e a escolhida mostram o texto inteiro, por cima das vizinhas */
+.canto__ficha:hover { overflow: visible; z-index: 1; border-bottom-color: var(--texto); }
+.canto__ficha--vazia { border-bottom-style: dashed; color: var(--texto-fraco); }
+/* Karaokê: o que já foi cantado fica na cor de destaque; o que soa agora, em branco */
+.canto__ficha--passada { border-bottom-color: var(--destaque); color: var(--destaque); }
+.canto__ficha--agora { border-bottom-color: #fff; color: #fff; font-weight: 700; }
+.canto__ficha--selecionada, .canto__ficha--selecionada.canto__ficha--passada {
+  overflow: visible;
+  z-index: 2;
+  min-width: max-content;
+  border-bottom-color: #fff;
+  background: rgba(255, 255, 255, 0.12);
+  color: #fff;
+  box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35);
+  border-radius: 4px 4px 0 0;
+}
+/* Nota ligada: o traço continua do fim de uma ficha ao começo da outra, na mesma altura */
+.canto__elo { position: absolute; top: 34px; height: 3px; background: var(--linha-forte); }
+.canto__elo--passada { background: var(--destaque); }
+/* Linha tracejada do alto da voz até a barra da nota escolhida, logo abaixo da ficha dela */
+.canto__guia { position: absolute; top: 0; height: calc((var(--i) + 0.5) * 100% / var(--linhas)); width: 0; border-left: 2px dashed rgba(255, 255, 255, 0.55); pointer-events: none; }
 
 /* Ligadura: traço fino entre duas notas da mesma sílaba */
 .canto__ponte {
@@ -961,36 +1021,54 @@ input:focus-visible,
 .acomp__opcoes { display: flex; padding: 2px; border: 1px solid var(--linha-forte); border-radius: 10px; background: var(--painel); }
 .acomp__opcoes button { height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 13px; font-weight: 600; }
 .acomp__opcoes button[aria-pressed="true"] { background: var(--mao-esquerda); color: var(--fundo); }
+.canto__corpo--acomp-no-fundo .acomp__opcoes button[aria-pressed="true"] { background: var(--acomp); }
 .acomp__transposicao { height: 26px; display: flex; align-items: center; padding: 0 10px; border-radius: 13px; background: #23272f; color: var(--texto); white-space: nowrap; }
 .acomp__som { margin-left: auto; }
 .acomp__som input { accent-color: var(--mao-esquerda); }
+.canto__corpo--acomp-no-fundo .acomp__som input { accent-color: var(--acomp); }
 .acomp__legenda { display: flex; gap: 12px; white-space: nowrap; }
 .acomp__legenda span { display: flex; align-items: center; gap: 5px; }
-.amostra-acomp { width: 18px; height: 5px; border-radius: 2px; }
-.amostra-acomp--direita, .acomp__nota--direita { background: #d8c9a3; }
-.amostra-acomp--esquerda, .acomp__nota--esquerda { background: var(--mao-esquerda); }
+.amostra-acomp { width: 24px; height: 14px; border-radius: 3px; background: color-mix(in srgb, var(--acomp) 34%, transparent); }
+.amostra-acomp--agora { background: color-mix(in srgb, var(--acomp) 62%, transparent); }
 
+/* Modo normal: faixa própria abaixo da grade, com as mãos em cores diferentes */
+.amostra-tira { width: 18px; height: 5px; border-radius: 2px; }
+.amostra-tira--direita, .acomp__tira--direita { background: #d8c9a3; }
+.amostra-tira--esquerda, .acomp__tira--esquerda { background: var(--mao-esquerda); }
 .acomp__rolo { flex: 0 0 var(--alt-acomp); position: relative; background: #16191e; }
-.acomp__notas { position: absolute; top: 4px; bottom: 16px; left: var(--leitura); will-change: transform; }
-.acomp__nota {
+.acomp__faixa { position: absolute; top: 4px; bottom: 16px; left: var(--leitura); will-change: transform; }
+.acomp__tira {
   position: absolute;
   top: calc(var(--i) * 100% / var(--teclas));
   height: max(3px, calc(100% / var(--teclas) - 1px));
   border-radius: 2px;
 }
-.acomp__nota--passada { opacity: 0.35; }
-.acomp__nota--agora { background: #fff; }
-.acomp__compasso { position: absolute; top: -4px; bottom: -16px; width: 1px; background: #2b303a; }
-.acomp__compasso span { position: absolute; left: 5px; bottom: 2px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: #8d94a1; }
+.acomp__tira--passada { opacity: 0.35; }
+.acomp__tira--agora { background: #fff; }
+.acomp__divisa { position: absolute; top: -4px; bottom: -16px; width: 1px; background: #2b303a; }
+.acomp__divisa span { position: absolute; left: 5px; bottom: 2px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: #8d94a1; }
 .acomp__vazio { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--texto-fraco); }
-
-/* Teclado em pé, ao lado do acompanhamento: mostra as teclas que estão soando */
-.acomp__teclas { grid-column: 1; grid-row: 3; display: flex; flex-direction: column; padding: 5px 10px 17px 32px; position: relative; }
+/* Teclado em pé, ao lado da faixa: mostra as teclas que estão soando */
+.acomp__teclas { grid-column: 1; grid-row: 4; display: flex; flex-direction: column; padding: 5px 10px 17px 32px; position: relative; }
 .acomp__tecla { flex: 1 1 0; border-bottom: 1px solid var(--fundo); border-radius: 0 2px 2px 0; background: #d9d4c7; }
 .acomp__tecla--preta { background: #2a2e38; }
 .acomp__tecla--direita { background: #f2d58a; }
 .acomp__tecla--esquerda { background: var(--mao-esquerda); }
 .acomp__oitava { position: absolute; left: 0; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--texto-fraco); transform: translateY(-50%); }
+
+/* Modo de edição: o acompanhamento fica atrás das notas da voz, na mesma grade */
+.acomp__notas { position: absolute; top: 0; bottom: 0; left: var(--leitura); will-change: transform; }
+.acomp__nota {
+  position: absolute;
+  top: calc(var(--i) * 100% / var(--linhas));
+  height: calc(100% / var(--linhas) - 1px);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--acomp) 34%, transparent);
+}
+.acomp__nota--passada { background: color-mix(in srgb, var(--acomp) 14%, transparent); }
+.acomp__nota--agora { background: color-mix(in srgb, var(--acomp) 62%, transparent); }
+.acomp__compasso { position: absolute; top: 0; bottom: 0; width: 1px; background: #343945; }
+.acomp__compasso span { position: absolute; left: 5px; bottom: 3px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: #8d94a1; }
 
 /* Rodapé */
 
@@ -1210,11 +1288,14 @@ input:focus-visible,
 /* Tela de voz em telas estreitas ou baixas */
 @media (max-width: 760px), (max-height: 600px) {
   .canto__corpo { padding: 10px 12px 6px; }
-  .canto__corpo { grid-template-columns: 56px minmax(0, 1fr); --alt-acomp: 110px; }
-  .acomp__legenda, .acomp__titulo { display: none; }
-  .acomp__som input { display: none; }
+  .canto__corpo { grid-template-columns: 56px minmax(0, 1fr); --alt-acomp: 110px; --alt-letra: 38px; }
   .acomp__teclas { padding-left: 4px; }
   .acomp__oitava { display: none; }
+  .canto__letra-rotulo span { width: 48px; font-size: 11px; }
+  .canto__ficha { top: 3px; height: 30px; font-size: 12px; }
+  .canto__elo { top: 30px; }
+  .acomp__legenda, .acomp__titulo, .canto__corpo .acomp__barra .acomp__legenda { display: none; }
+  .acomp__som input { display: none; }
   .canto__nome span { width: 48px; font-size: 11px; }
   .oitava > span { display: none; }
 }

@@ -18,6 +18,7 @@ window.Voz = (function () {
   const corpo = document.getElementById('voz-corpo');
   const rolo = document.getElementById('voz-rolo');
   const camada = document.getElementById('voz-notas');
+  const camadaLetra = document.getElementById('voz-letra-fichas');
   const faixas = document.getElementById('voz-faixas');
   const nomes = document.getElementById('voz-nomes');
   const campoPosicao = document.getElementById('voz-posicao');
@@ -27,11 +28,12 @@ window.Voz = (function () {
   const campoVolume = document.getElementById('voz-volume');
   const rotuloOitava = document.getElementById('voz-oitava');
   // Acompanhamento
-  const camadaAcomp = document.getElementById('voz-acomp-notas');
+  const camadaAcomp = document.getElementById('voz-acomp-notas');   // sobre a grade da voz (edição)
+  const faixaAcomp = document.getElementById('voz-acomp-faixa');    // faixa própria, abaixo da grade
   const teclasAcomp = document.getElementById('voz-acomp-teclas');
+  const vazioAcomp = document.getElementById('voz-acomp-vazio');
   const opcoesAcomp = document.getElementById('voz-acomp-opcoes');
   const avisoTransposicao = document.getElementById('voz-acomp-transposicao');
-  const vazioAcomp = document.getElementById('voz-acomp-vazio');
   const mudoAcomp = document.getElementById('voz-acomp-mudo');
   const volumeAcomp = document.getElementById('voz-acomp-volume');
 
@@ -46,7 +48,6 @@ window.Voz = (function () {
   let linhaEscolhida = null; // altura (MIDI) da linha destacada pelo clique no nome da nota
   let faixasDaVoz = [];      // as faixas de fundo, na mesma ordem dos nomes
   let acomp = [];        // acompanhamento: { ini, fim, midi, mao, el }
-  let teclas = {};       // midi -> elemento do teclado em pé
   let comAcomp = false;  // a música tem acompanhamento?
   let acompLigado = true;
   let comeco = 0;        // o acompanhamento pode começar antes da voz (tempo negativo)
@@ -61,6 +62,8 @@ window.Voz = (function () {
   let oitava = 0;
   let acesas = new Set();      // índices das notas da voz sobre a linha de leitura
   let acesasAcomp = new Set(); // idem, do acompanhamento
+  let compassosDoAcomp = [];   // instante em que começa cada compasso do acompanhamento
+  let teclas = {};             // midi -> tecla do teclado em pé, ao lado da faixa
 
   function el(tag, classe, texto) {
     const no = document.createElement(tag);
@@ -85,12 +88,11 @@ window.Voz = (function () {
 
   /* ---------- Montagem ---------- */
 
+  /* Lê o acompanhamento: as notas do teclado no tempo e no tom da voz. O desenho vem depois. */
   function montarAcompanhamento(voz, teclado) {
     const encaixe = voz.acompanhamento && voz.acompanhamento.teclado;
     acomp = [];
-    teclas = {};
-    camadaAcomp.textContent = '';
-    teclasAcomp.textContent = '';
+    compassosDoAcomp = [];
     comAcomp = Boolean(encaixe && teclado && window.Notacao);
     corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp);
     if (!comAcomp) return;
@@ -102,12 +104,42 @@ window.Voz = (function () {
       midi: n.midi + transpor,
       mao: n.mao
     }));
+    const porCompasso = teclado.temposPorCompasso * teclado.passosPorTempo;
+    const total = Math.ceil(Math.max(...acomp.map((n) => n.fim - encaixe.inicio)) / (porCompasso * encaixe.passo));
+    for (let c = 0; c < total; c++) compassosDoAcomp.push(encaixe.inicio + c * porCompasso * encaixe.passo);
+
+    avisoTransposicao.hidden = transpor === 0;
+    if (transpor !== 0) {
+      const semitons = Math.abs(transpor) + (Math.abs(transpor) === 1 ? ' semitom' : ' semitons');
+      avisoTransposicao.textContent = 'Transposto ' + (transpor > 0 ? '+' : '−') + semitons + ' · de ' + teclado.tom + ' para ' + voz.tom;
+    }
+  }
+
+  /*
+   * O acompanhamento tem dois jeitos de aparecer:
+   * - no modo normal, em uma faixa própria abaixo da grade, com as duas mãos em cores diferentes
+   *   e um teclado em pé que acende as teclas que soam;
+   * - no modo de edição, no fundo da grade da voz, para comparar nota a nota com a melodia.
+   */
+  function desenharAcompanhamento() {
+    camadaAcomp.textContent = '';
+    faixaAcomp.textContent = '';
+    teclasAcomp.textContent = '';
+    teclas = {};
+    acesasAcomp = new Set();
+    corpo.classList.toggle('canto__corpo--acomp-no-fundo', comAcomp && editando);
+    if (!comAcomp) return;
+    if (editando) desenharAcompanhamentoNaGrade();
+    else desenharFaixaDoAcompanhamento();
+  }
+
+  /* Modo normal: a faixa abaixo da grade, nas alturas reais do teclado. */
+  function desenharFaixaDoAcompanhamento() {
     const alturas = acomp.map((n) => n.midi);
     const aguda = Math.max(...alturas);
     const grave = Math.min(...alturas);
     const total = aguda - grave + 1;
     corpo.style.setProperty('--teclas', String(total));
-
     for (let midi = aguda; midi >= grave; midi--) {
       const preta = NOMES[midi % 12].indexOf('♯') >= 0;
       const tecla = el('span', 'acomp__tecla' + (preta ? ' acomp__tecla--preta' : ''));
@@ -119,30 +151,61 @@ window.Voz = (function () {
         teclasAcomp.appendChild(rotulo);
       }
     }
+    compassosDoAcomp.forEach((inicio, c) => {
+      const linha = el('span', 'acomp__divisa');
+      linha.style.left = (inicio * PX_POR_SEGUNDO) + 'px';
+      linha.appendChild(el('span', '', String(c + 1)));
+      faixaAcomp.appendChild(linha);
+    });
+    acomp.forEach((nota) => {
+      const tira = el('span', 'acomp__tira acomp__tira--' + nota.mao);
+      tira.style.left = (nota.ini * PX_POR_SEGUNDO) + 'px';
+      tira.style.width = Math.max(5, (nota.fim - nota.ini) * PX_POR_SEGUNDO - 2) + 'px';
+      tira.style.setProperty('--i', String(aguda - nota.midi));
+      faixaAcomp.appendChild(tira);
+      nota.el = tira;
+      nota.linha = -1;
+      nota.passada = undefined;
+    });
+  }
 
-    // Linhas de compasso, com o número, a cada compasso do teclado.
-    const porCompasso = teclado.temposPorCompasso * teclado.passosPorTempo;
-    const compassos = Math.ceil(Math.max(...acomp.map((n) => n.fim - encaixe.inicio)) / (porCompasso * encaixe.passo));
-    for (let c = 0; c < compassos; c++) {
+  /*
+   * Modo de edição: cada nota é um bloco que preenche a linha inteira da sua altura, no fundo
+   * da grade da voz. O teclado toca em outras oitavas (a melodia acima, o baixo abaixo), então
+   * cada nota vai para a linha de mesmo nome, na oitava mais próxima da voz.
+   */
+  function desenharAcompanhamentoNaGrade() {
+    const maisGrave = maisAguda - linhas.length + 1;
+    compassosDoAcomp.forEach((inicio, c) => {
       const linha = el('span', 'acomp__compasso');
-      linha.style.left = ((encaixe.inicio + c * porCompasso * encaixe.passo) * PX_POR_SEGUNDO) + 'px';
+      linha.style.left = (inicio * PX_POR_SEGUNDO) + 'px';
       linha.appendChild(el('span', '', String(c + 1)));
       camadaAcomp.appendChild(linha);
-    }
-    acomp.forEach((nota) => {
-      const barra = el('span', 'acomp__nota acomp__nota--' + nota.mao);
-      barra.style.left = (nota.ini * PX_POR_SEGUNDO) + 'px';
-      barra.style.width = Math.max(5, (nota.fim - nota.ini) * PX_POR_SEGUNDO - 2) + 'px';
-      barra.style.setProperty('--i', String(aguda - nota.midi));
-      camadaAcomp.appendChild(barra);
-      nota.el = barra;
     });
-
-    avisoTransposicao.hidden = transpor === 0;
-    if (transpor !== 0) {
-      const semitons = Math.abs(transpor) + (Math.abs(transpor) === 1 ? ' semitom' : ' semitons');
-      avisoTransposicao.textContent = 'Transposto ' + (transpor > 0 ? '+' : '−') + semitons + ' · de ' + teclado.tom + ' para ' + voz.tom;
-    }
+    // A oitava escolhida é a mais próxima do que a voz canta naquele instante, para a melodia do
+    // teclado cair sobre a da voz. Sem voz por perto, vale a altura mais comum da voz.
+    const ordenadas = notas.map((n) => n.midi).sort((x, y) => x - y);
+    const centro = ordenadas.length ? ordenadas[Math.floor(ordenadas.length / 2)] : 60;
+    let v = 0;
+    acomp.forEach((nota) => {
+      while (v < notas.length - 1 && notas[v].fim < nota.ini - 0.5) v++;
+      let referencia = centro, perto = Infinity;
+      for (let k = v; k < notas.length && notas[k].ini < nota.fim + 0.5; k++) {
+        const distancia = Math.max(0, notas[k].ini - nota.fim, nota.ini - notas[k].fim);
+        if (distancia < perto) { perto = distancia; referencia = notas[k].midi; }
+      }
+      let altura = nota.midi + 12 * Math.round((referencia - nota.midi) / 12);
+      while (altura > maisAguda) altura -= 12;
+      while (altura < maisGrave) altura += 12;
+      nota.linha = altura <= maisAguda ? maisAguda - altura : -1;   // -1: a grade não tem essa nota
+      nota.passada = undefined;
+      const bloco = el('span', 'acomp__nota');
+      bloco.style.left = (nota.ini * PX_POR_SEGUNDO) + 'px';
+      bloco.style.width = Math.max(5, (nota.fim - nota.ini) * PX_POR_SEGUNDO - 2) + 'px';
+      bloco.style.setProperty('--i', String(nota.linha));
+      if (nota.linha >= 0) camadaAcomp.appendChild(bloco);
+      nota.el = bloco;
+    });
   }
 
   /*
@@ -239,9 +302,67 @@ window.Voz = (function () {
       nota.el = barra;
     });
     montarPontes();
+    montarLetra();
+    desenharAcompanhamento();
     acesas = new Set();
     cantando = new Set();
   }
+
+  /*
+   * Linha Letra: acima das linhas de altura, cada nota aparece de novo como uma ficha com a
+   * sílaba, com o mesmo começo e a mesma largura, todas na mesma altura. A letra se lê em
+   * linha reta, e clicar na ficha escolhe a nota no diagrama.
+   */
+  function montarLetra() {
+    camadaLetra.textContent = '';
+    // Sem letra nenhuma, a linha só aparece no modo de edição, que é onde ela pode ser escrita.
+    corpo.classList.toggle('canto__corpo--sem-letra', !editando && !notas.some((n) => n.silaba));
+    notas.forEach((nota, i) => {
+      const anterior = notas[i - 1];
+      const ligada = nota.ligada && Boolean(anterior);
+      if (ligada) {   // elo: esta ficha continua a sílaba da anterior
+        const elo = el('span', 'canto__elo');
+        elo.style.left = (anterior.fim * PX_POR_SEGUNDO - 3) + 'px';
+        elo.style.width = Math.max(2, (nota.ini - anterior.fim) * PX_POR_SEGUNDO + 3) + 'px';
+        camadaLetra.appendChild(elo);
+        nota.elo = elo;
+      } else nota.elo = null;
+      const vazia = !nota.silaba && !ligada;
+      const ficha = el('button', 'canto__ficha' + (ligada ? ' canto__ficha--ligada' : '') + (vazia ? ' canto__ficha--vazia' : ''), nota.silaba || (vazia && editando ? '?' : ''));
+      ficha.type = 'button';
+      ficha.setAttribute('aria-label', 'Letra da nota ' + NOMES[nota.midi % 12] + ': ' + (nota.silaba || (ligada ? 'continua a sílaba anterior' : 'sem sílaba')));
+      ficha.style.left = (nota.ini * PX_POR_SEGUNDO) + 'px';
+      ficha.style.width = Math.max(14, (nota.fim - nota.ini) * PX_POR_SEGUNDO - 3) + 'px';
+      camadaLetra.appendChild(ficha);
+      nota.ficha = ficha;
+    });
+    marcarSelecao();
+  }
+
+  /* A nota escolhida: contorno na barra e na ficha, e uma linha tracejada ligando as duas. */
+  let guia = null;
+  function marcarSelecao() {
+    notas.forEach((nota) => {
+      const escolhida = nota === selecionada;
+      nota.el.classList.toggle('canto__nota--selecionada', escolhida);
+      if (nota.ficha) { nota.ficha.classList.toggle('canto__ficha--selecionada', escolhida); nota.ficha.setAttribute('aria-pressed', String(escolhida)); }
+    });
+    if (guia) guia.remove();
+    guia = null;
+    if (selecionada && selecionada.el) {
+      guia = el('span', 'canto__guia');
+      guia.style.left = ((selecionada.ini + selecionada.fim) / 2 * PX_POR_SEGUNDO - 1) + 'px';
+      guia.style.setProperty('--i', String(selecionada.linha));
+      camada.appendChild(guia);
+    }
+  }
+
+  // Pelo teclado (Tab até a ficha, Enter): escolhe a nota. Com o mouse, quem trata é o rolo.
+  camadaLetra.addEventListener('click', (e) => {
+    const ficha = e.target.closest('.canto__ficha');
+    const nota = ficha && notas.find((n) => n.ficha === ficha);
+    if (nota && nota !== selecionada) { selecionar(nota); ouvir(nota); }
+  });
 
   /* Destaca, no nome e na faixa, a linha escolhida pelo clique no nome da nota. */
   function marcarLinhaEscolhida() {
@@ -284,8 +405,8 @@ window.Voz = (function () {
     historico = [];
     // Alterações feitas no modo de edição e ainda não gravadas no arquivo ficam no navegador.
     notas = lerNotas(lerRascunho() || voz.notas);
+    montarAcompanhamento(voz, teclado);   // primeiro os dados: a grade desenha o acompanhamento no fundo
     construirVoz();
-    montarAcompanhamento(voz, teclado);
     escolherAcompanhamento('teclado');
     medirTempo();
     tempo = comeco;
@@ -305,6 +426,11 @@ window.Voz = (function () {
       if (tudo || sobre !== anteriores.has(i) || passada !== nota.passada) {
         nota.el.classList.toggle(nota.el.classList[0] + '--agora', sobre);
         nota.el.classList.toggle(nota.el.classList[0] + '--passada', passada);
+        if (nota.ficha) {
+          nota.ficha.classList.toggle('canto__ficha--agora', sobre);
+          nota.ficha.classList.toggle('canto__ficha--passada', passada);
+          if (nota.elo) nota.elo.classList.toggle('canto__elo--passada', passada || sobre);
+        }
         nota.passada = passada;
       }
       // Nota que acabou de chegar à linha: toca.
@@ -316,6 +442,7 @@ window.Voz = (function () {
   function desenhar(tudo) {
     const desloc = 'translateX(' + (-tempo * PX_POR_SEGUNDO) + 'px)';
     camada.style.transform = desloc;
+    camadaLetra.style.transform = desloc;
     acesas = marcar(notas, acesas, tudo, tocarGuia);
     // A sílaba fica acesa enquanto qualquer nota do grupo soa, e também na passagem entre elas.
     const agora = new Set([...acesas].map((i) => notas[i].dona));
@@ -339,12 +466,17 @@ window.Voz = (function () {
 
     if (comAcomp) {
       camadaAcomp.style.transform = desloc;
+      faixaAcomp.style.transform = desloc;
       const antes = acesasAcomp;
       acesasAcomp = marcar(acomp, antes, tudo, tocarPiano);
-      if (tudo || antes.size !== acesasAcomp.size || [...acesasAcomp].some((i) => !antes.has(i))) {
+      // Na faixa própria, o teclado em pé acende as teclas que soam, na cor da mão.
+      if (!editando && (tudo || antes.size !== acesasAcomp.size || [...acesasAcomp].some((i) => !antes.has(i)))) {
         Object.keys(teclas).forEach((midi) => teclas[midi].classList.remove('acomp__tecla--direita', 'acomp__tecla--esquerda'));
         if (acompLigado) acesasAcomp.forEach((i) => teclas[acomp[i].midi].classList.add('acomp__tecla--' + acomp[i].mao));
       }
+      // O nome da linha fica roxo enquanto o acompanhamento soa nela (a voz, em laranja, tem prioridade).
+      const comFundo = new Set(acompLigado && editando ? [...acesasAcomp].map((i) => acomp[i].linha) : []);
+      linhas.forEach((rotulo, i) => rotulo.classList.toggle('canto__nome--fundo', comFundo.has(i)));
     }
     campoPosicao.value = String(Math.round(tempo));
     tempoAtual.textContent = relogio(tempo - comeco);
@@ -453,8 +585,119 @@ window.Voz = (function () {
     pianos.clear();
   }
 
+  /*
+   * Guia suave (experimento): aproxima a guia de uma voz cantada.
+   * - legato: dentro de uma frase o som não para entre uma nota e a seguinte, como na voz
+   *   · mesma sílaba (melisma): a altura escorrega da nota anterior para esta, sem rearticular
+   *   · outra sílaba: a altura troca rápido e o volume dá uma queda breve, como uma consoante
+   * - só depois de uma pausa (respiração) a nota recomeça: entra em rampa, vinda um pouco de baixo
+   * - nas notas longas, depois de sustentar um pouco, a altura oscila bem de leve (vibrato)
+   * - o timbre passa por três filtros nas regiões de uma vogal aberta, em vez de ser uma onda pura
+   * Os números são um ponto de partida para ajustar de ouvido.
+   */
+  const SUAVE = {
+    emendar: 0.12,       // pausa máxima, em segundos de música, para duas notas soarem emendadas
+    escorregar: 0.035,   // constante de tempo da troca de altura no melisma, em segundos
+    trocar: 0.006,       // idem, entre sílabas diferentes: troca limpa, sem escorregar
+    mordida: 0.3,        // até quanto o volume cai na troca de sílaba (1 = não cai)
+    ataque: 0.07,        // tempo de entrada da nota
+    soltar: 0.07,        // constante de tempo da saída
+    deBaixo: 40,         // a nota nova começa tantos centésimos de semitom abaixo
+    vibratoHz: 5.2,
+    vibratoCents: 9,      // profundidade; 22 soou exagerado
+    vibratoDepois: 0.45,  // o vibrato só começa depois de sustentar este tempo
+    vibratoCresce: 0.6,   // e leva este tempo para chegar à profundidade toda
+    vibratoMinimo: 0.8,   // notas mais curtas que isto não têm vibrato
+    formantes: [[650, 6, 1], [1080, 9, 0.5], [2650, 10, 0.18]]   // frequência, estreiteza e peso
+  };
+  const botaoSuave = document.getElementById('voz-guia-suave');
+  let guiaSuave = botaoSuave.getAttribute('aria-pressed') === 'true';
+  botaoSuave.addEventListener('click', () => {
+    guiaSuave = !guiaSuave;
+    botaoSuave.setAttribute('aria-pressed', String(guiaSuave));
+    silenciar();
+  });
+
+  /* Vibrato só em nota longa: começa do zero, depois de um tempo sustentando, e cresce devagar. */
+  function vibrar(profundidade, agora, segundos) {
+    profundidade.gain.cancelScheduledValues(agora);
+    profundidade.gain.setTargetAtTime(0, agora, 0.03);
+    if (segundos < SUAVE.vibratoMinimo) return;
+    profundidade.gain.setValueAtTime(0, agora + SUAVE.vibratoDepois);
+    profundidade.gain.linearRampToValueAtTime(SUAVE.vibratoCents, agora + SUAVE.vibratoDepois + SUAVE.vibratoCresce);
+  }
+
+  function tocarGuiaSuave(nota) {
+    const agora = audio.currentTime;
+    const segundos = Math.max(0.08, (nota.fim - tempo) / velocidade);
+    const frequencia = 440 * Math.pow(2, (nota.midi + 12 * oitava - 69) / 12);
+    const v = vozDaGuia;
+    // Legato: a voz ainda está soando e esta nota vem logo depois da anterior, na mesma frase.
+    const emenda = v && v.suave && agora < v.fim + 0.25 && nota.ini !== undefined && nota.ini - v.fimDaNota < SUAVE.emendar;
+    if (emenda) {
+      v.oscilador.frequency.cancelScheduledValues(agora);
+      v.envelope.gain.cancelScheduledValues(agora);
+      if (nota.ligada) {   // melisma: desliza, sem rearticular
+        v.oscilador.frequency.setTargetAtTime(frequencia, agora, SUAVE.escorregar);
+        v.envelope.gain.setTargetAtTime(1, agora, 0.02);
+      } else {             // outra sílaba: troca limpa de altura e uma "mordida" de consoante
+        v.oscilador.frequency.setTargetAtTime(frequencia, agora, SUAVE.trocar);
+        v.envelope.gain.setTargetAtTime(SUAVE.mordida, agora, 0.008);
+        v.envelope.gain.setTargetAtTime(1, agora + 0.03, 0.02);
+      }
+      v.envelope.gain.setTargetAtTime(0.0001, agora + segundos, SUAVE.soltar);
+      v.fim = agora + segundos;
+      v.fimDaNota = nota.fim;
+      vibrar(v.profundidade, agora, segundos);
+      return;
+    }
+    if (v) {
+      v.envelope.gain.cancelScheduledValues(agora);
+      v.envelope.gain.setTargetAtTime(0.0001, agora, 0.03);
+      v.fontes.forEach((f) => { try { f.stop(agora + 0.3); } catch (erro) { /* já parou */ } });
+    }
+    const envelope = audio.createGain();
+    envelope.gain.setValueAtTime(0.0001, agora);
+    envelope.gain.linearRampToValueAtTime(1, agora + SUAVE.ataque);
+    envelope.gain.setTargetAtTime(0.0001, agora + segundos, SUAVE.soltar);
+    envelope.connect(saida);
+    const brilho = audio.createBiquadFilter();
+    brilho.type = 'lowpass';
+    brilho.frequency.value = 3600;
+    brilho.connect(envelope);
+
+    const oscilador = audio.createOscillator();
+    oscilador.type = 'sawtooth';   // rica em harmônicos, para os filtros terem o que moldar
+    oscilador.frequency.value = frequencia;
+    oscilador.detune.setValueAtTime(-SUAVE.deBaixo, agora);
+    oscilador.detune.linearRampToValueAtTime(0, agora + SUAVE.ataque);
+    SUAVE.formantes.forEach(([f, q, peso]) => {
+      const filtro = audio.createBiquadFilter();
+      filtro.type = 'bandpass';
+      filtro.frequency.value = f;
+      filtro.Q.value = q;
+      const parte = audio.createGain();
+      parte.gain.value = peso * 2.2;
+      oscilador.connect(filtro);
+      filtro.connect(parte);
+      parte.connect(brilho);
+    });
+    // Vibrato: um oscilador lento mexe na afinação, com a profundidade crescendo aos poucos.
+    const lento = audio.createOscillator();
+    lento.frequency.value = SUAVE.vibratoHz;
+    const profundidade = audio.createGain();
+    vibrar(profundidade, agora, segundos);
+    lento.connect(profundidade);
+    profundidade.connect(oscilador.detune);
+    oscilador.start(agora);
+    lento.start(agora);
+    // Sem parada marcada: uma nota ligada pode esticar esta voz. Ela para ao ser trocada ou silenciada.
+    vozDaGuia = { envelope, oscilador, profundidade, fontes: [oscilador, lento], fim: agora + segundos, fimDaNota: nota.fim, suave: true };
+  }
+
   function tocarGuia(nota) {
     if (!audio) return;
+    if (guiaSuave) { tocarGuiaSuave(nota); return; }
     if (vozDaGuia) {
       vozDaGuia.envelope.gain.cancelScheduledValues(audio.currentTime);
       vozDaGuia.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.02);
@@ -516,6 +759,7 @@ window.Voz = (function () {
       botao.setAttribute('aria-pressed', String(botao.dataset.acomp === qual));
     });
     camadaAcomp.hidden = !acompLigado;
+    faixaAcomp.hidden = !acompLigado;
     vazioAcomp.hidden = acompLigado;
     if (!acompLigado && audio) {
       pianos.forEach((voz) => voz.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.03));
@@ -577,6 +821,13 @@ window.Voz = (function () {
   rolo.addEventListener('pointerdown', (e) => {
     // Os controles do acompanhamento ficam dentro do rolo: neles, o clique é do controle.
     if (e.target.closest('.acomp__barra')) return;
+    const ficha = e.target.closest('.canto__ficha');
+    if (ficha) {
+      const daFicha = notas.find((n) => n.ficha === ficha);
+      if (daFicha) { selecionar(daFicha === selecionada && !editando ? null : daFicha); if (selecionada) ouvir(daFicha); }
+      rolo.focus({ preventScroll: true });
+      return;
+    }
     if (editando && pegarNota(e)) return;
     arrasto = { x: e.clientX, tempo };
     rolo.setPointerCapture(e.pointerId);
@@ -669,9 +920,8 @@ window.Voz = (function () {
   }
 
   function selecionar(nota) {
-    if (selecionada && selecionada.el) selecionada.el.classList.remove('canto__nota--selecionada');
     selecionada = nota;
-    if (nota && nota.el) nota.el.classList.add('canto__nota--selecionada');
+    marcarSelecao();
     atualizarEditor();
   }
 

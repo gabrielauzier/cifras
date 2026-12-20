@@ -156,6 +156,8 @@
           </button>
           <input type="range" id="voz-volume" aria-label="Volume da guia" min="0" max="100" step="1" value="70">
         </div>
+        <!-- Experimento: guia com legato, vibrato e timbre de vogal; desligada, volta ao som simples -->
+        <button type="button" class="alternar" id="voz-guia-suave" aria-pressed="true">Guia suave</button>
         <button type="button" class="alternar" id="voz-editar" aria-pressed="false">Editar</button>
         <div class="palco__legenda canto__legenda">
           <span><i class="amostra-voz" aria-hidden="true"></i>a cantar</span>
@@ -185,13 +187,20 @@
         <button type="button" id="voz-ed-descartar">Descartar</button>
       </div>
       <div class="canto__corpo canto__corpo--sem-acomp" id="voz-corpo">
+        <span class="canto__letra-rotulo" aria-hidden="true"><span>Letra</span></span>
         <div class="canto__nomes" id="voz-nomes" role="group" aria-label="Linhas de altura"></div>
         <div class="canto__rolo" id="voz-rolo" tabindex="0">
+          <!-- Linha Letra: cada nota de novo, como uma ficha com a sílaba, todas na mesma altura -->
+          <div class="canto__letra" role="group" aria-label="Letra, uma ficha por nota">
+            <div class="canto__fichas" id="voz-letra-fichas"></div>
+          </div>
           <div class="canto__voz" role="img" aria-label="Melodia da voz: cada barra é uma nota, na linha da sua altura. As barras andam para a esquerda e são cantadas ao tocar a linha branca.">
             <div class="canto__faixas" id="voz-faixas"></div>
+            <!-- Acompanhamento: no fundo da grade, cada nota preenche a linha da sua altura -->
+            <div class="acomp__notas" id="voz-acomp-notas" aria-hidden="true"></div>
             <div class="canto__notas" id="voz-notas"></div>
           </div>
-          <!-- Acompanhamento: a versão de teclado da mesma música, na mesma linha de leitura -->
+          <!-- Controles do acompanhamento: a versão de teclado da mesma música -->
           <div class="acomp__barra" id="voz-acomp-barra">
             <span class="acomp__titulo">Acompanhamento</span>
             <div class="acomp__opcoes" id="voz-acomp-opcoes" role="group" aria-label="Acompanhamento">
@@ -206,10 +215,12 @@
               </button>
               <input type="range" id="voz-acomp-volume" aria-label="Volume do acompanhamento" min="0" max="100" step="1" value="55">
             </div>
-            <span class="acomp__legenda"><span><i class="amostra-acomp amostra-acomp--direita" aria-hidden="true"></i>mão direita</span><span><i class="amostra-acomp amostra-acomp--esquerda" aria-hidden="true"></i>mão esquerda</span></span>
+            <span class="acomp__legenda acomp__legenda--faixa"><span><i class="amostra-tira amostra-tira--direita" aria-hidden="true"></i>mão direita</span><span><i class="amostra-tira amostra-tira--esquerda" aria-hidden="true"></i>mão esquerda</span></span>
+            <span class="acomp__legenda acomp__legenda--fundo"><span><i class="amostra-acomp" aria-hidden="true"></i>acompanhamento</span><span><i class="amostra-acomp amostra-acomp--agora" aria-hidden="true"></i>soando agora</span></span>
           </div>
+          <!-- No modo normal, o acompanhamento tem faixa própria; no de edição, vai para o fundo da grade -->
           <div class="acomp__rolo" id="voz-acomp-rolo" role="img" aria-label="Notas do acompanhamento de teclado, no mesmo tempo da melodia">
-            <div class="acomp__notas" id="voz-acomp-notas"></div>
+            <div class="acomp__faixa" id="voz-acomp-faixa"></div>
             <p class="acomp__vazio" id="voz-acomp-vazio" hidden>Sem acompanhamento: só a guia da voz toca.</p>
           </div>
           <span class="canto__sombra" aria-hidden="true"></span>
@@ -258,10 +269,11 @@
       <span>Cante a nota quando a barra encostar na linha branca e segure enquanto ela passa.</span>
       <span>A vírgula no alto marca onde respirar.</span>
       <span>Clique no nome de uma nota, à esquerda, para destacar a linha dela e ouvir a altura.</span>
+      <span>Na linha Letra, o traço embaixo de cada sílaba dura o mesmo que a nota, e o que já foi cantado muda de cor. Clicar em uma sílaba escolhe a nota.</span>
       <span>Um traço fino entre duas barras liga notas da mesma sílaba: a voz muda de nota sem começar outra sílaba.</span>
       <span>Quando a música tem versão de teclado, ela toca embaixo como acompanhamento, com volume próprio. Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
       <span>Role o mouse sobre as notas, arraste ou use a barra de posição para percorrer a música.</span>
-      <span class="rodape__edicao">Em Editar: clique escolhe a nota, arrastar muda o tempo e a altura, a ponta direita estica, dois cliques no vazio criam uma nota. Setas movem, Shift + setas esticam, Delete exclui, Ctrl+Z desfaz.</span>
+      <span class="rodape__edicao">Em Editar: o acompanhamento aparece em roxo no fundo da grade, na oitava da voz; clique na nota ou na ficha da letra escolhe a nota, arrastar muda o tempo e a altura, a ponta direita estica, dois cliques no vazio criam uma nota. Setas movem, Shift + setas esticam, Delete exclui, Ctrl+Z desfaz.</span>
     </footer>
   </div>
 
