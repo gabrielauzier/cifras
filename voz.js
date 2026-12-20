@@ -36,6 +36,8 @@ window.Voz = (function () {
   const volumeAcomp = document.getElementById('voz-acomp-volume');
 
   let notas = [];        // voz: { ini, fim, midi, linha, el }
+  let pontes = [];       // ligaduras: { de, para, el }, entre duas notas da mesma sílaba
+  let cantando = new Set(); // notas cuja sílaba está soando, nela mesma ou em uma nota ligada
   let acomp = [];        // acompanhamento: { ini, fim, midi, mao, el }
   let teclas = {};       // midi -> elemento do teclado em pé
   let comAcomp = false;  // a música tem acompanhamento?
@@ -68,7 +70,9 @@ window.Voz = (function () {
   function lerNotas(texto) {
     return texto.split(' ').filter(Boolean).map((item) => {
       const [ini, dur, midi, silaba] = item.split(':');
-      return { ini: parseFloat(ini), fim: parseFloat(ini) + parseFloat(dur), midi: parseInt(midi, 10), silaba: (silaba || '').replace(/_/g, ' ') };
+      // Um til no lugar da sílaba: a nota continua a sílaba da anterior (ligadura).
+      const ligada = silaba === '~';
+      return { ini: parseFloat(ini), fim: parseFloat(ini) + parseFloat(dur), midi: parseInt(midi, 10), ligada, silaba: ligada ? '' : (silaba || '').replace(/_/g, ' ') };
     }).sort((a, b) => a.ini - b.ini);
   }
 
@@ -134,6 +138,39 @@ window.Voz = (function () {
     }
   }
 
+  /*
+   * Ligaduras: quando uma sílaba passa por mais de uma nota, um traço fino sai do fim de
+   * uma barra e entra no começo da seguinte. A sílaba fica escrita só na primeira.
+   */
+  function montarPontes() {
+    pontes = [];
+    let dona = null;   // a nota que traz a sílaba do grupo
+    notas.forEach((nota, i) => {
+      const anterior = notas[i - 1];
+      if (!nota.ligada || !anterior) { dona = nota; nota.dona = nota; return; }
+      nota.dona = dona || anterior;
+      const desenho = document.createElementNS(SVG, 'svg');
+      desenho.setAttribute('class', 'canto__ponte');
+      desenho.setAttribute('viewBox', '0 0 100 100');
+      desenho.setAttribute('preserveAspectRatio', 'none');
+      desenho.setAttribute('aria-hidden', 'true');
+      const traco = document.createElementNS(SVG, 'path');
+      const sobe = nota.linha < anterior.linha;
+      const igual = nota.linha === anterior.linha;
+      // Na caixa do desenho, 0 é o alto e 100 é embaixo; a curva vai de uma barra à outra.
+      traco.setAttribute('d', igual ? 'M0 50H100' : sobe ? 'M0 100C50 100 50 0 100 0' : 'M0 0C50 0 50 100 100 100');
+      desenho.appendChild(traco);
+      const x1 = anterior.fim * PX_POR_SEGUNDO - 5;
+      const x2 = nota.ini * PX_POR_SEGUNDO + 2;
+      desenho.style.left = x1 + 'px';
+      desenho.style.width = Math.max(8, x2 - x1) + 'px';
+      desenho.style.setProperty('--i', String(Math.min(nota.linha, anterior.linha)));
+      desenho.style.setProperty('--salto', String(Math.abs(nota.linha - anterior.linha)));
+      camada.appendChild(desenho);
+      pontes.push({ de: anterior, para: nota, el: desenho });
+    });
+  }
+
   function montar(voz, teclado) {
     pausar();
     notas = lerNotas(voz.notas);
@@ -183,6 +220,7 @@ window.Voz = (function () {
       camada.appendChild(barra);
       nota.el = barra;
     });
+    montarPontes();
 
     montarAcompanhamento(voz, teclado);
     escolherAcompanhamento('teclado');
@@ -223,6 +261,23 @@ window.Voz = (function () {
     const desloc = 'translateX(' + (-tempo * PX_POR_SEGUNDO) + 'px)';
     camada.style.transform = desloc;
     acesas = marcar(notas, acesas, tudo, tocarGuia);
+    // A sílaba fica acesa enquanto qualquer nota do grupo soa, e também na passagem entre elas.
+    const agora = new Set([...acesas].map((i) => notas[i].dona));
+    pontes.forEach((ponte) => {
+      const passando = tempo >= ponte.de.fim && tempo < ponte.para.ini;
+      const acesa = passando || (tempo >= ponte.para.ini && tempo < ponte.para.fim);
+      const passada = tempo >= ponte.para.fim;
+      if (passando) agora.add(ponte.para.dona);
+      if (tudo || acesa !== ponte.acesa || passada !== ponte.passada) {
+        ponte.el.classList.toggle('canto__ponte--agora', acesa);
+        ponte.el.classList.toggle('canto__ponte--passada', passada);
+        ponte.acesa = acesa;
+        ponte.passada = passada;
+      }
+    });
+    cantando.forEach((nota) => { if (!agora.has(nota)) nota.el.classList.remove('canto__nota--cantando'); });
+    agora.forEach((nota) => nota.el.classList.add('canto__nota--cantando'));
+    cantando = agora;
     const linhasAcesas = new Set([...acesas].map((i) => notas[i].linha));
     linhas.forEach((rotulo, i) => rotulo.classList.toggle('canto__nome--acesa', linhasAcesas.has(i)));
 

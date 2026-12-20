@@ -832,6 +832,20 @@ input:focus-visible,
 .canto__nota--agora .canto__barra { background: #fff3dc; box-shadow: 0 0 12px var(--destaque), 0 0 2px #fff; }
 .canto__nota--agora .canto__silaba { color: #fff; }
 
+/* Ligadura: traço fino entre duas notas da mesma sílaba */
+.canto__ponte {
+  position: absolute;
+  /* do centro de uma barra ao centro da outra; o centro fica 3,5px abaixo do meio da linha */
+  top: calc((var(--i) + 0.5) * 100% / var(--linhas) + 3.5px);
+  height: max(2px, calc(var(--salto) * 100% / var(--linhas)));
+  overflow: visible;
+  pointer-events: none;
+}
+.canto__ponte path { fill: none; stroke: var(--destaque); stroke-width: 3px; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.canto__ponte--passada path { stroke: var(--nota-passada); }
+.canto__ponte--agora path { stroke: #fff3dc; }
+.canto__nota--cantando .canto__silaba { color: #fff; }
+
 .canto__respiro { position: absolute; top: 8px; width: 14px; height: 20px; fill: var(--texto); }
 
 /* Escurece o que já passou da linha de leitura */
