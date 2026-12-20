@@ -239,7 +239,8 @@ window.Teclado = (function () {
         console.warn('Nota fora do teclado:', nota.nome, nota.midi);
         return;
       }
-      const barra = el('span', 'nota nota--' + nota.mao);
+      // Notas em tecla preta (sustenidos) levam uma classe a mais, para a cor mais escura.
+      const barra = el('span', 'nota nota--' + nota.mao + (PRETAS.includes(nota.midi % 12) ? ' nota--preta' : ''));
       barra.appendChild(el('span', 'nota__dedo', String(nota.dedo)));
       barra.appendChild(el('span', 'nota__nome', nota.nome));
       barra.style.left = lugar.esquerda + '%';

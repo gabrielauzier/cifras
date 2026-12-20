@@ -8,6 +8,9 @@
   --texto-fraco: #a3a9b5;
   --destaque: #f2a33a;
   --mao-esquerda: #7fb2f0;
+  /* Versões escuras das cores das mãos, para as notas em tecla preta (sustenidos) */
+  --destaque-escuro: color-mix(in srgb, var(--destaque) 56%, #000);
+  --mao-esquerda-escura: color-mix(in srgb, var(--mao-esquerda) 52%, #000);
   --mono: "JetBrains Mono", ui-monospace, monospace;
   --altura-trecho: 72px;
   --altura-acordes: 104px;
@@ -499,6 +502,11 @@ input:focus-visible,
 .nota--direita { background: var(--destaque); }
 .nota--esquerda { background: var(--mao-esquerda); }
 
+/* Sustenidos: barra mais escura, com o nome da nota em texto claro */
+.nota--preta { color: var(--texto); }
+.nota--preta.nota--direita { background: var(--destaque-escuro); }
+.nota--preta.nota--esquerda { background: var(--mao-esquerda-escura); }
+
 .linha-de-toque { flex: 0 0 3px; background: var(--destaque); }
 
 .teclas { position: relative; flex: 0 0 clamp(110px, 22vh, 190px); display: flex; background: #0b0c0f; }
@@ -574,6 +582,10 @@ input:focus-visible,
 
 .tecla--direita { --cor-da-tecla: var(--destaque); }
 .tecla--esquerda { --cor-da-tecla: var(--mao-esquerda); }
+
+/* A tecla preta tocada usa a mesma cor escura da barra do sustenido */
+.tecla--preta.tecla--direita { --cor-da-tecla: var(--destaque-escuro); }
+.tecla--preta.tecla--esquerda { --cor-da-tecla: var(--mao-esquerda-escura); }
 
 .tecla--branca.tecla--direita,
 .tecla--branca.tecla--esquerda {
