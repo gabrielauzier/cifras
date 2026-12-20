@@ -746,7 +746,8 @@ input:focus-visible,
   min-height: 0;
   display: grid;
   grid-template-columns: 76px minmax(0, 1fr);
-  grid-template-rows: minmax(0, 1fr) var(--alt-barra) var(--alt-acomp);
+  /* a voz nunca fica menor que as suas linhas; se não couber, o corpo rola */
+  grid-template-rows: minmax(calc(var(--linhas) * 16px), 1fr) var(--alt-barra) var(--alt-acomp);
   padding: 18px 28px 8px;
   overflow-y: auto;
 }
@@ -758,7 +759,8 @@ input:focus-visible,
 /* Cada linha tem pelo menos a altura da barra mais a da sílaba */
 .canto__nomes { grid-column: 1; grid-row: 1; min-height: calc(var(--linhas) * 16px); padding-top: 1px; }
 
-.canto__nome { flex: 1 1 0; min-height: 0; display: flex; align-items: center; }
+.canto__nome { flex: 1 1 0; min-height: 0; display: flex; align-items: center; padding: 0; border: 0; background: none; font: inherit; cursor: pointer; }
+.canto__nome:hover span { filter: brightness(1.25); }
 .canto__nome span {
   width: 64px;
   height: min(24px, 86%);
@@ -774,6 +776,9 @@ input:focus-visible,
 }
 .canto__nome--sustenido span { border-color: var(--linha-forte); background: var(--painel); color: var(--texto-fraco); font-size: 11px; }
 .canto__nome--acesa span { border-color: var(--destaque); background: var(--destaque); color: var(--fundo); }
+/* Linha destacada pelo clique no nome: contorno claro no nome e a faixa inteira realçada */
+.canto__nome--escolhida span { border-color: #fff; box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.35); color: #fff; }
+.canto__nome--acesa.canto__nome--escolhida span { color: var(--fundo); }
 
 .canto__rolo {
   --leitura: min(200px, 24%);
@@ -795,6 +800,10 @@ input:focus-visible,
 .canto__faixas { position: absolute; inset: 0; }
 .canto__faixa { flex: 1 1 0; border-bottom: 1px solid #23272f; background: #1f232a; }
 .canto__faixa--sustenido { background: #191c22; }
+.canto__faixa--escolhida {
+  background: color-mix(in srgb, var(--destaque) 16%, #1f232a);
+  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--destaque) 55%, transparent), inset 0 -1px 0 color-mix(in srgb, var(--destaque) 55%, transparent);
+}
 
 .canto__notas { position: absolute; top: 0; bottom: 0; left: var(--leitura); will-change: transform; }
 
@@ -870,6 +879,65 @@ input:focus-visible,
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
   pointer-events: none;
 }
+
+/* Modo de edição da voz */
+
+.editor {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  padding: 8px 28px;
+  border-bottom: 1px solid var(--linha);
+  background: #171a1f;
+  font-size: 13px;
+  color: var(--texto-fraco);
+}
+.editor__campo, .editor__marca { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+.editor input[type="text"] {
+  height: 32px;
+  padding: 0 8px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: var(--fundo);
+  color: var(--texto);
+  font: inherit;
+  font-family: var(--mono);
+}
+.editor input[type="checkbox"] { width: 18px; height: 18px; margin: 0; accent-color: var(--destaque); }
+.editor output { min-width: 62px; text-align: center; color: var(--texto); font-weight: 700; }
+.editor button {
+  min-width: 32px;
+  height: 32px;
+  padding: 0 11px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--texto);
+  font: inherit;
+  font-weight: 600;
+}
+.editor button:hover:not(:disabled) { border-color: var(--destaque); color: var(--destaque); }
+.editor button:disabled, .editor input:disabled { opacity: 0.4; cursor: default; }
+.editor .editor__perigo:hover:not(:disabled) { border-color: #f08a7a; color: #f08a7a; }
+.editor .editor__principal { border-color: var(--destaque); background: var(--destaque); color: var(--fundo); }
+.editor .editor__principal:hover:not(:disabled) { color: var(--fundo); filter: brightness(1.1); }
+.editor__divisor { width: 1px; height: 24px; background: var(--linha-forte); }
+.editor__estado { margin-left: auto; font-size: 12px; }
+.editor__estado--pendente { color: var(--destaque); }
+
+/* No rodapé, a ajuda de edição aparece só no modo de edição, e sozinha, para sobrar altura */
+#rodape-voz .rodape__edicao { display: none; }
+.app:has(.canto--editando) #rodape-voz span { display: none; }
+.app:has(.canto--editando) #rodape-voz .rodape__edicao { display: inline; }
+
+.canto--editando .canto__nota { cursor: grab; touch-action: none; }
+.canto--editando .canto__nota:hover .canto__barra { filter: brightness(1.2); }
+.canto__nota--selecionada .canto__barra { outline: 2px solid #fff; outline-offset: 2px; }
+.canto__alca { display: none; }
+/* A ponta direita da nota: arrastar por ela muda só a duração */
+.canto--editando .canto__alca { display: block; position: absolute; right: -4px; top: calc(50% - 8px); width: 10px; height: 23px; cursor: ew-resize; }
+.canto--editando .canto__nota--selecionada .canto__alca::after { content: ""; position: absolute; right: 2px; top: 5px; width: 3px; height: 13px; border-radius: 2px; background: #fff; }
 
 /* Acompanhamento na tela de voz */
 

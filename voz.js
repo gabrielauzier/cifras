@@ -38,6 +38,13 @@ window.Voz = (function () {
   let notas = [];        // voz: { ini, fim, midi, linha, el }
   let pontes = [];       // ligaduras: { de, para, el }, entre duas notas da mesma sílaba
   let cantando = new Set(); // notas cuja sílaba está soando, nela mesma ou em uma nota ligada
+  // Modo de edição
+  let vozAtual = null;
+  let editando = false;
+  let selecionada = null;   // a nota escolhida para alterar
+  let historico = [];       // estados anteriores, para desfazer
+  let linhaEscolhida = null; // altura (MIDI) da linha destacada pelo clique no nome da nota
+  let faixasDaVoz = [];      // as faixas de fundo, na mesma ordem dos nomes
   let acomp = [];        // acompanhamento: { ini, fim, midi, mao, el }
   let teclas = {};       // midi -> elemento do teclado em pé
   let comAcomp = false;  // a música tem acompanhamento?
@@ -171,32 +178,42 @@ window.Voz = (function () {
     });
   }
 
-  function montar(voz, teclado) {
-    pausar();
-    notas = lerNotas(voz.notas);
-    const alturas = notas.map((n) => n.midi);
-    maisAguda = Math.max(...alturas) + 1;
-    const maisGrave = Math.min(...alturas) - 1;
+  /* Monta as linhas de altura e as barras da voz a partir da lista "notas". */
+  function construirVoz() {
+    const alturas = notas.length ? notas.map((n) => n.midi) : [60];
+    // No modo de edição sobram linhas acima e abaixo, para dar onde pôr uma nota fora da extensão.
+    const folga = editando ? 2 : 1;
+    maisAguda = Math.max(...alturas) + folga;
+    const maisGrave = Math.min(...alturas) - folga;
     const total = maisAguda - maisGrave + 1;
 
     nomes.textContent = '';
     faixas.textContent = '';
     camada.textContent = '';
     linhas = [];
+    faixasDaVoz = [];
     corpo.style.setProperty('--linhas', String(total));
     for (let midi = maisAguda; midi >= maisGrave; midi--) {
       const nome = NOMES[midi % 12];
       const sustenido = nome.indexOf('♯') >= 0;
-      const rotulo = el('span', 'canto__nome' + (sustenido ? ' canto__nome--sustenido' : ''));
+      // O nome é um botão: clicar nele destaca a linha inteira daquela altura.
+      const rotulo = el('button', 'canto__nome' + (sustenido ? ' canto__nome--sustenido' : ''));
+      rotulo.type = 'button';
+      rotulo.dataset.midi = String(midi);
+      rotulo.setAttribute('aria-label', 'Destacar a linha de ' + nome + ' ' + (Math.floor(midi / 12) - 1));
       rotulo.appendChild(el('span', '', nome));
       nomes.appendChild(rotulo);
       linhas.push(rotulo);
-      faixas.appendChild(el('span', 'canto__faixa' + (sustenido ? ' canto__faixa--sustenido' : '')));
+      const faixa = el('span', 'canto__faixa' + (sustenido ? ' canto__faixa--sustenido' : ''));
+      faixas.appendChild(faixa);
+      faixasDaVoz.push(faixa);
     }
+    marcarLinhaEscolhida();
 
     let fimAnterior = -Infinity;
     notas.forEach((nota) => {
       nota.linha = maisAguda - nota.midi;
+      nota.passada = undefined;
       // Vírgula de respiração no começo de cada frase.
       if (nota.ini - fimAnterior > RESPIRO) {
         const respiro = document.createElementNS(SVG, 'svg');
@@ -211,31 +228,70 @@ window.Voz = (function () {
       }
       fimAnterior = nota.fim;
 
-      const barra = el('div', 'canto__nota');
+      const barra = el('div', 'canto__nota' + (nota === selecionada ? ' canto__nota--selecionada' : ''));
       barra.style.left = (nota.ini * PX_POR_SEGUNDO) + 'px';
       barra.style.width = Math.max(14, (nota.fim - nota.ini) * PX_POR_SEGUNDO - 3) + 'px';
       barra.style.setProperty('--i', String(nota.linha));
       if (nota.silaba) barra.appendChild(el('span', 'canto__silaba', nota.silaba));
       barra.appendChild(el('span', 'canto__barra'));
+      barra.appendChild(el('span', 'canto__alca'));   // no modo de edição, a ponta que estica a nota
       camada.appendChild(barra);
       nota.el = barra;
     });
     montarPontes();
+    acesas = new Set();
+    cantando = new Set();
+  }
 
-    montarAcompanhamento(voz, teclado);
-    escolherAcompanhamento('teclado');
+  /* Destaca, no nome e na faixa, a linha escolhida pelo clique no nome da nota. */
+  function marcarLinhaEscolhida() {
+    linhas.forEach((rotulo, i) => {
+      const escolhida = parseInt(rotulo.dataset.midi, 10) === linhaEscolhida;
+      rotulo.classList.toggle('canto__nome--escolhida', escolhida);
+      rotulo.setAttribute('aria-pressed', String(escolhida));
+      faixasDaVoz[i].classList.toggle('canto__faixa--escolhida', escolhida);
+    });
+  }
 
-    // Com acompanhamento, a música começa na introdução dele, antes da primeira nota cantada.
+  // Clicar no nome de uma nota destaca a linha dela e toca a altura; clicar de novo tira o destaque.
+  nomes.addEventListener('click', (e) => {
+    const rotulo = e.target.closest('.canto__nome');
+    if (!rotulo) return;
+    const midi = parseInt(rotulo.dataset.midi, 10);
+    linhaEscolhida = linhaEscolhida === midi ? null : midi;
+    marcarLinhaEscolhida();
+    if (linhaEscolhida !== null) {
+      ligarAudio();
+      if (audio) tocarGuia({ midi, fim: tempo + 0.45 * velocidade });
+    }
+  });
+
+  /* Onde a música começa e termina: com acompanhamento, começa na introdução dele. */
+  function medirTempo() {
     const todas = notas.concat(acomp);
     comeco = comAcomp ? Math.min(0, Math.min(...acomp.map((n) => n.ini)) - 1.5) : 0;
     duracao = todas.length ? Math.max(...todas.map((n) => n.fim)) + 1.5 : 0;
     campoPosicao.min = String(Math.floor(comeco));
     campoPosicao.max = String(Math.ceil(duracao));
     tempoTotal.textContent = relogio(duracao - comeco);
+  }
+
+  function montar(voz, teclado) {
+    pausar();
+    vozAtual = voz;
+    linhaEscolhida = null;
+    selecionada = null;
+    historico = [];
+    // Alterações feitas no modo de edição e ainda não gravadas no arquivo ficam no navegador.
+    notas = lerNotas(lerRascunho() || voz.notas);
+    construirVoz();
+    montarAcompanhamento(voz, teclado);
+    escolherAcompanhamento('teclado');
+    medirTempo();
     tempo = comeco;
-    acesas = new Set();
     acesasAcomp = new Set();
     desenhar(true);
+    atualizarEditor();
   }
 
   /* ---------- Desenho ---------- */
@@ -521,13 +577,316 @@ window.Voz = (function () {
   rolo.addEventListener('pointerdown', (e) => {
     // Os controles do acompanhamento ficam dentro do rolo: neles, o clique é do controle.
     if (e.target.closest('.acomp__barra')) return;
+    if (editando && pegarNota(e)) return;
     arrasto = { x: e.clientX, tempo };
     rolo.setPointerCapture(e.pointerId);
   });
   rolo.addEventListener('pointermove', (e) => {
-    if (arrasto) irPara(arrasto.tempo - (e.clientX - arrasto.x) / PX_POR_SEGUNDO);
+    if (pega) arrastarNota(e);
+    else if (arrasto) irPara(arrasto.tempo - (e.clientX - arrasto.x) / PX_POR_SEGUNDO);
   });
-  ['pointerup', 'pointercancel'].forEach((tipo) => rolo.addEventListener(tipo, () => { arrasto = null; }));
+  ['pointerup', 'pointercancel'].forEach((tipo) => rolo.addEventListener(tipo, (e) => {
+    if (pega) soltarNota(e);
+    arrasto = null;
+  }));
+
+  /*
+   * ---------- Modo de edição ----------
+   *
+   * Corrige a melodia na própria tela: escolher uma nota, arrastar para mudar o tempo e a
+   * altura, esticar pela ponta, criar com dois cliques, excluir, trocar a sílaba e ligar à
+   * nota anterior. Cada alteração fica guardada no navegador (rascunho) até ser gravada no
+   * arquivo: direto, quando o site roda pelo servidor local, ou baixando o arquivo.
+   */
+  const canto = document.getElementById('canto');
+  const botaoEditar = document.getElementById('voz-editar');
+  const editor = document.getElementById('voz-editor');
+  const campoSilaba = document.getElementById('voz-ed-silaba');
+  const campoLigada = document.getElementById('voz-ed-ligada');
+  const rotuloNota = document.getElementById('voz-ed-nota');
+  const campoInicio = document.getElementById('voz-ed-inicio');
+  const campoDuracao = document.getElementById('voz-ed-duracao');
+  const estado = document.getElementById('voz-ed-estado');
+  const botaoGravar = document.getElementById('voz-ed-gravar');
+  const DUR_MINIMA = 0.05;
+  let servidorGrava = false;   // o servidor local sabe gravar o arquivo?
+  let pega = null;             // nota sendo arrastada
+
+  const chaveDoRascunho = () => 'cifras.voz.' + (vozAtual ? vozAtual.id : '');
+  function lerRascunho() {
+    try { return localStorage.getItem(chaveDoRascunho()); } catch (erro) { return null; }
+  }
+
+  /* As notas no formato do arquivo: início:duração:nota[:sílaba], oito por linha. */
+  function serializar() {
+    const itens = notas.map((n) => {
+      const marca = n.ligada ? '~' : n.silaba.trim().replace(/\s+/g, '_').replace(/:/g, '');
+      return n.ini.toFixed(2) + ':' + (n.fim - n.ini).toFixed(2) + ':' + n.midi + (marca ? ':' + marca : '');
+    });
+    const linhasDoArquivo = [];
+    for (let i = 0; i < itens.length; i += 8) linhasDoArquivo.push(itens.slice(i, i + 8).join(' '));
+    return linhasDoArquivo;
+  }
+
+  const normal = (texto) => texto.split(' ').filter(Boolean).join(' ');
+  const alterada = () => Boolean(vozAtual) && serializar().join(' ') !== normal(vozAtual.notas);
+
+  function guardarRascunho() {
+    try {
+      if (alterada()) localStorage.setItem(chaveDoRascunho(), serializar().join(' '));
+      else localStorage.removeItem(chaveDoRascunho());
+    } catch (erro) { /* sem armazenamento: as alterações valem só até recarregar */ }
+  }
+
+  /* Redesenha depois de uma alteração, mantendo o ponto da música e a nota escolhida. */
+  function refazer() {
+    notas.sort((a, b) => a.ini - b.ini);
+    construirVoz();
+    medirTempo();
+    tempo = Math.min(duracao, Math.max(comeco, tempo));
+    const estava = tocando;
+    tocando = false;       // redesenhar não dispara som
+    desenhar(true);
+    tocando = estava;
+    guardarRascunho();
+    atualizarEditor();
+  }
+
+  /* Toda alteração passa por aqui, para poder ser desfeita. */
+  function alterar(mudanca) {
+    historico.push({ notas: serializar().join(' '), selecionada: notas.indexOf(selecionada) });
+    if (historico.length > 200) historico.shift();
+    mudanca();
+    refazer();
+  }
+
+  function desfazer() {
+    const anterior = historico.pop();
+    if (!anterior) return;
+    notas = lerNotas(anterior.notas);
+    selecionada = notas[anterior.selecionada] || null;
+    refazer();
+  }
+
+  function selecionar(nota) {
+    if (selecionada && selecionada.el) selecionada.el.classList.remove('canto__nota--selecionada');
+    selecionada = nota;
+    if (nota && nota.el) nota.el.classList.add('canto__nota--selecionada');
+    atualizarEditor();
+  }
+
+  function ouvir(nota) {
+    ligarAudio();
+    if (audio) tocarGuia({ midi: nota.midi, fim: tempo + 0.45 * velocidade });
+  }
+
+  const nomeDaNota = (midi) => NOMES[midi % 12] + ' ' + (Math.floor(midi / 12) - 1);
+
+  function atualizarEditor() {
+    if (!editor) return;
+    canto.classList.toggle('canto--editando', editando);
+    editor.hidden = !editando;
+    botaoEditar.setAttribute('aria-pressed', String(editando));
+    const tem = Boolean(selecionada);
+    editor.querySelectorAll('[data-precisa-nota]').forEach((campo) => { campo.disabled = !tem; });
+    document.getElementById('voz-ed-desfazer').disabled = !historico.length;
+    rotuloNota.textContent = tem ? nomeDaNota(selecionada.midi) : '—';
+    if (document.activeElement !== campoSilaba) campoSilaba.value = tem ? selecionada.silaba : '';
+    campoSilaba.disabled = !tem || selecionada.ligada;
+    campoLigada.checked = tem && selecionada.ligada;
+    if (document.activeElement !== campoInicio) campoInicio.value = tem ? selecionada.ini.toFixed(2) : '';
+    if (document.activeElement !== campoDuracao) campoDuracao.value = tem ? (selecionada.fim - selecionada.ini).toFixed(2) : '';
+    const mudou = alterada();
+    estado.textContent = mudou ? 'Alterações guardadas só neste navegador' : 'Igual ao arquivo';
+    estado.classList.toggle('editor__estado--pendente', mudou);
+    botaoGravar.hidden = !servidorGrava;
+    botaoGravar.disabled = !mudou;
+    document.getElementById('voz-ed-baixar').disabled = !mudou;
+    document.getElementById('voz-ed-descartar').disabled = !mudou;
+  }
+
+  function entrarOuSair() {
+    editando = !editando;
+    if (!editando) selecionada = null;
+    refazer();
+  }
+  botaoEditar.addEventListener('click', entrarOuSair);
+
+  /* ----- com o mouse ou o dedo: escolher, mover, mudar a altura e esticar ----- */
+
+  const alturaDaLinha = () => camada.clientHeight / linhas.length;
+
+  function pegarNota(e) {
+    const barra = e.target.closest('.canto__nota');
+    const nota = barra && notas.find((n) => n.el === barra);
+    if (!nota) { selecionar(null); return false; }
+    selecionar(nota);
+    pega = { nota, x: e.clientX, y: e.clientY, ini: nota.ini, fim: nota.fim, midi: nota.midi,
+      esticar: e.target.classList.contains('canto__alca'), mexeu: false };
+    rolo.setPointerCapture(e.pointerId);
+    rolo.focus({ preventScroll: true });
+    return true;
+  }
+
+  function destinoDaPega(e) {
+    const dt = (e.clientX - pega.x) / PX_POR_SEGUNDO;
+    if (pega.esticar) return { ini: pega.ini, fim: Math.max(pega.ini + DUR_MINIMA, pega.fim + dt), midi: pega.midi };
+    const linhasDeSalto = Math.round((e.clientY - pega.y) / alturaDaLinha());
+    return { ini: pega.ini + dt, fim: pega.fim + dt, midi: pega.midi - linhasDeSalto };
+  }
+
+  function arrastarNota(e) {
+    if (Math.abs(e.clientX - pega.x) + Math.abs(e.clientY - pega.y) > 3) pega.mexeu = true;
+    if (!pega.mexeu) return;
+    // Durante o arrasto só a barra se mexe; a alteração vale ao soltar.
+    const d = destinoDaPega(e);
+    pega.nota.el.style.left = (d.ini * PX_POR_SEGUNDO) + 'px';
+    pega.nota.el.style.width = Math.max(14, (d.fim - d.ini) * PX_POR_SEGUNDO - 3) + 'px';
+    pega.nota.el.style.setProperty('--i', String(maisAguda - d.midi));
+  }
+
+  function soltarNota(e) {
+    const feita = pega;
+    pega = null;
+    if (!feita.mexeu) { ouvir(feita.nota); return; }
+    pega = feita;
+    const d = destinoDaPega(e);
+    pega = null;
+    alterar(() => {
+      feita.nota.ini = Math.round(d.ini * 100) / 100;
+      feita.nota.fim = Math.round(d.fim * 100) / 100;
+      feita.nota.midi = Math.min(108, Math.max(21, d.midi));
+    });
+    if (d.midi !== feita.midi) ouvir(feita.nota);
+  }
+
+  function criarNota(ini, midi) {
+    const nova = { ini: Math.round(ini * 100) / 100, fim: Math.round((ini + 0.3) * 100) / 100, midi, ligada: false, silaba: '' };
+    alterar(() => { notas.push(nova); selecionada = nova; });
+    ouvir(nova);
+  }
+
+  // Dois cliques em um ponto vazio criam uma nota ali.
+  rolo.addEventListener('dblclick', (e) => {
+    if (!editando || e.target.closest('.canto__nota') || !e.target.closest('.canto__voz')) return;
+    const caixa = camada.getBoundingClientRect();
+    const linha = Math.floor((e.clientY - caixa.top) / alturaDaLinha());
+    criarNota((e.clientX - caixa.left) / PX_POR_SEGUNDO, maisAguda - Math.min(linhas.length - 1, Math.max(0, linha)));
+  });
+
+  /* ----- com o teclado, quando o diagrama está em foco ----- */
+
+  rolo.addEventListener('keydown', (e) => {
+    if (!editando) return;
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); desfazer(); return; }
+    if (!selecionada) return;
+    const passo = e.altKey ? 0.01 : 0.05;
+    const acoes = {
+      Delete: () => { notas.splice(notas.indexOf(selecionada), 1); selecionada = null; },
+      Backspace: () => { notas.splice(notas.indexOf(selecionada), 1); selecionada = null; },
+      ArrowUp: () => { selecionada.midi += 1; },
+      ArrowDown: () => { selecionada.midi -= 1; },
+      ArrowLeft: () => { if (e.shiftKey) selecionada.fim = Math.max(selecionada.ini + DUR_MINIMA, selecionada.fim - passo); else { selecionada.ini -= passo; selecionada.fim -= passo; } },
+      ArrowRight: () => { if (e.shiftKey) selecionada.fim += passo; else { selecionada.ini += passo; selecionada.fim += passo; } }
+    };
+    if (e.key === 'Escape') { selecionar(null); return; }
+    if (!acoes[e.key]) return;
+    e.preventDefault();
+    const nota = selecionada;
+    alterar(acoes[e.key]);
+    if (e.key === 'ArrowUp' || e.key === 'ArrowDown') ouvir(nota);
+  });
+
+  /* ----- pela barra de edição ----- */
+
+  campoSilaba.addEventListener('change', () => {
+    if (selecionada) alterar(() => { selecionada.silaba = campoSilaba.value.trim(); });
+  });
+  campoLigada.addEventListener('change', () => {
+    if (selecionada) alterar(() => { selecionada.ligada = campoLigada.checked; if (selecionada.ligada) selecionada.silaba = ''; });
+  });
+  campoInicio.addEventListener('change', () => {
+    const valor = parseFloat(campoInicio.value.replace(',', '.'));
+    if (selecionada && !isNaN(valor)) alterar(() => { const dur = selecionada.fim - selecionada.ini; selecionada.ini = valor; selecionada.fim = valor + dur; });
+  });
+  campoDuracao.addEventListener('change', () => {
+    const valor = parseFloat(campoDuracao.value.replace(',', '.'));
+    if (selecionada && valor >= DUR_MINIMA) alterar(() => { selecionada.fim = selecionada.ini + valor; });
+  });
+  document.getElementById('voz-ed-desce').addEventListener('click', () => { if (selecionada) { alterar(() => { selecionada.midi -= 1; }); ouvir(selecionada); } });
+  document.getElementById('voz-ed-sobe').addEventListener('click', () => { if (selecionada) { alterar(() => { selecionada.midi += 1; }); ouvir(selecionada); } });
+  document.getElementById('voz-ed-ouvir').addEventListener('click', () => { if (selecionada) ouvir(selecionada); });
+  document.getElementById('voz-ed-excluir').addEventListener('click', () => {
+    if (selecionada) alterar(() => { notas.splice(notas.indexOf(selecionada), 1); selecionada = null; });
+  });
+  // Nota nova na linha de leitura: na linha destacada, senão na altura da nota escolhida,
+  // senão no meio da extensão.
+  document.getElementById('voz-ed-nova').addEventListener('click', () => {
+    const altura = linhaEscolhida !== null ? linhaEscolhida : selecionada ? selecionada.midi : maisAguda - Math.floor(linhas.length / 2);
+    criarNota(tempo, altura);
+  });
+  document.getElementById('voz-ed-desfazer').addEventListener('click', desfazer);
+
+  // Descartar pede um segundo clique no próprio botão, em vez de uma janela de confirmação,
+  // que alguns navegadores embutidos não mostram. Dá para desfazer com Ctrl+Z.
+  const botaoDescartar = document.getElementById('voz-ed-descartar');
+  let descarteArmado = 0;
+  botaoDescartar.addEventListener('click', () => {
+    if (!descarteArmado) {
+      botaoDescartar.textContent = 'Clique de novo para descartar';
+      descarteArmado = setTimeout(() => { descarteArmado = 0; botaoDescartar.textContent = 'Descartar'; }, 4000);
+      return;
+    }
+    clearTimeout(descarteArmado);
+    descarteArmado = 0;
+    botaoDescartar.textContent = 'Descartar';
+    historico.push({ notas: serializar().join(' '), selecionada: -1 });
+    notas = lerNotas(vozAtual.notas);
+    selecionada = null;
+    refazer();
+  });
+
+  /* O arquivo da música com as notas novas no lugar das antigas. */
+  function arquivoNovo(texto) {
+    const bloco = 'notas: [\n' + serializar().map((l) => '      ' + JSON.stringify(l)).join(',\n') + "\n  ].join(' ')";
+    const trocado = texto.replace(/notas: \[[\s\S]*?\]\.join\(' '\)/, () => bloco);
+    return trocado === texto ? null : trocado;
+  }
+
+  document.getElementById('voz-ed-baixar').addEventListener('click', () => {
+    const nome = vozAtual.id + '-voz.js';
+    fetch('musicas/' + nome, { cache: 'no-store' }).then((r) => (r.ok ? r.text() : Promise.reject())).then(arquivoNovo).catch(() => null).then((texto) => {
+      // Sem acesso ao arquivo original (página aberta direto do disco), baixa só as notas.
+      const conteudo = texto || serializar().map((l) => JSON.stringify(l)).join(',\n') + '\n';
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(new Blob([conteudo], { type: 'text/javascript' }));
+      link.download = texto ? nome : vozAtual.id + '-notas.txt';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    });
+  });
+
+  // O servidor local (servir-com-letra.py) grava direto nos arquivos; o site publicado, não.
+  fetch('_salvar', { cache: 'no-store' }).then((r) => (r.ok ? r.text() : '')).then((texto) => {
+    servidorGrava = texto.trim() === 'ok';
+    atualizarEditor();
+  }).catch(() => {});
+
+  botaoGravar.addEventListener('click', () => {
+    const linhasDoArquivo = serializar();
+    botaoGravar.disabled = true;
+    fetch('_salvar/voz/' + vozAtual.id, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ notas: linhasDoArquivo }) })
+      .then((r) => r.json()).then((resposta) => {
+        if (!resposta.ok) throw new Error(resposta.erro || 'falhou');
+        vozAtual.notas = linhasDoArquivo.join(' ');   // agora o arquivo é isto
+        guardarRascunho();
+        atualizarEditor();
+        estado.textContent = 'Gravado: ' + resposta.arquivos.join(' e ');
+      }).catch((erro) => {
+        atualizarEditor();
+        estado.textContent = 'Não consegui gravar: ' + erro.message;
+      });
+  });
 
   const api = {
     montar,

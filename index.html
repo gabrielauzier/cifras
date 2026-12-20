@@ -156,15 +156,37 @@
           </button>
           <input type="range" id="voz-volume" aria-label="Volume da guia" min="0" max="100" step="1" value="70">
         </div>
+        <button type="button" class="alternar" id="voz-editar" aria-pressed="false">Editar</button>
         <div class="palco__legenda canto__legenda">
           <span><i class="amostra-voz" aria-hidden="true"></i>a cantar</span>
           <span><i class="amostra-voz amostra-voz--agora" aria-hidden="true"></i>agora</span>
           <span><i class="amostra-voz amostra-voz--passada" aria-hidden="true"></i>já cantada</span>
         </div>
       </div>
+      <!-- Modo de edição: corrigir, criar e excluir notas na própria tela -->
+      <div class="editor" id="voz-editor" role="group" aria-label="Edição da melodia" hidden>
+        <label class="editor__campo">Sílaba <input type="text" id="voz-ed-silaba" size="8" autocomplete="off" data-precisa-nota></label>
+        <label class="editor__marca"><input type="checkbox" id="voz-ed-ligada" data-precisa-nota> Ligada à anterior</label>
+        <div class="editor__campo" role="group" aria-label="Altura da nota">Nota
+          <button type="button" id="voz-ed-desce" aria-label="Um semitom abaixo" data-precisa-nota>−</button>
+          <output id="voz-ed-nota">—</output>
+          <button type="button" id="voz-ed-sobe" aria-label="Um semitom acima" data-precisa-nota>+</button>
+        </div>
+        <label class="editor__campo">Início <input type="text" inputmode="decimal" id="voz-ed-inicio" size="6" data-precisa-nota> s</label>
+        <label class="editor__campo">Duração <input type="text" inputmode="decimal" id="voz-ed-duracao" size="5" data-precisa-nota> s</label>
+        <button type="button" id="voz-ed-ouvir" data-precisa-nota>Ouvir</button>
+        <button type="button" id="voz-ed-excluir" class="editor__perigo" data-precisa-nota>Excluir</button>
+        <span class="editor__divisor" aria-hidden="true"></span>
+        <button type="button" id="voz-ed-nova">Nova nota na linha</button>
+        <button type="button" id="voz-ed-desfazer">Desfazer</button>
+        <span class="editor__estado" id="voz-ed-estado" aria-live="polite"></span>
+        <button type="button" id="voz-ed-gravar" class="editor__principal" hidden>Gravar no arquivo</button>
+        <button type="button" id="voz-ed-baixar">Baixar arquivo</button>
+        <button type="button" id="voz-ed-descartar">Descartar</button>
+      </div>
       <div class="canto__corpo canto__corpo--sem-acomp" id="voz-corpo">
-        <div class="canto__nomes" id="voz-nomes" aria-hidden="true"></div>
-        <div class="canto__rolo" id="voz-rolo">
+        <div class="canto__nomes" id="voz-nomes" role="group" aria-label="Linhas de altura"></div>
+        <div class="canto__rolo" id="voz-rolo" tabindex="0">
           <div class="canto__voz" role="img" aria-label="Melodia da voz: cada barra é uma nota, na linha da sua altura. As barras andam para a esquerda e são cantadas ao tocar a linha branca.">
             <div class="canto__faixas" id="voz-faixas"></div>
             <div class="canto__notas" id="voz-notas"></div>
@@ -235,9 +257,11 @@
     <footer class="rodape" id="rodape-voz" hidden>
       <span>Cante a nota quando a barra encostar na linha branca e segure enquanto ela passa.</span>
       <span>A vírgula no alto marca onde respirar.</span>
+      <span>Clique no nome de uma nota, à esquerda, para destacar a linha dela e ouvir a altura.</span>
       <span>Um traço fino entre duas barras liga notas da mesma sílaba: a voz muda de nota sem começar outra sílaba.</span>
       <span>Quando a música tem versão de teclado, ela toca embaixo como acompanhamento, com volume próprio. Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
       <span>Role o mouse sobre as notas, arraste ou use a barra de posição para percorrer a música.</span>
+      <span class="rodape__edicao">Em Editar: clique escolhe a nota, arrastar muda o tempo e a altura, a ponta direita estica, dois cliques no vazio criam uma nota. Setas movem, Shift + setas esticam, Delete exclui, Ctrl+Z desfaz.</span>
     </footer>
   </div>
 
