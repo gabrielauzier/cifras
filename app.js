@@ -425,7 +425,7 @@
       document.getElementById('subtitulo').textContent =
         teclado.artista + ' · teclado · tom de ' + teclado.tom + ' · ' + teclado.bpm + ' bpm';
     } else if (naVoz) {
-      window.Voz.montar(voz);
+      window.Voz.montar(voz, teclado);
       document.getElementById('subtitulo').textContent = voz.artista + ' · voz · tom de ' + voz.tom;
     } else {
       document.getElementById('subtitulo').textContent =

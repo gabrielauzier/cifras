@@ -12,6 +12,12 @@
   titulo: "All of Me",
   artista: "John Legend",
   tom: "Lá bemol maior",
+  // Acompanhamento: como a versão de teclado da mesma música se encaixa nesta gravação.
+  // "inicio" é o instante do compasso 1 do teclado, em segundos desta melodia; "passo",
+  // a duração de um passo do teclado; "transpor", os semitons que o teclado sobe para
+  // ficar no tom da voz. Medido por programa: 48% das notas da voz coincidem com a
+  // melodia do teclado, do começo ao fim. [?] Não conferido de ouvido.
+  acompanhamento: { teclado: { inicio: -6.33, passo: 0.2379, transpor: 1 } },
   notas: [
       "2.00:0.43:58 2.48:1.05:60 3.66:0.15:58 3.81:0.74:60 4.64:0.74:56 6.09:0.24:58 6.33:0.88:60 7.21:0.25:58",
       "7.46:0.63:60 8.17:0.18:58 8.35:0.51:56 8.88:0.36:53 9.87:0.26:60 10.13:0.16:59 10.29:0.51:60 10.80:0.83:61",

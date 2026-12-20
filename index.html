@@ -162,14 +162,38 @@
           <span><i class="amostra-voz amostra-voz--passada" aria-hidden="true"></i>já cantada</span>
         </div>
       </div>
-      <div class="canto__corpo">
+      <div class="canto__corpo canto__corpo--sem-acomp" id="voz-corpo">
         <div class="canto__nomes" id="voz-nomes" aria-hidden="true"></div>
-        <div class="canto__rolo" id="voz-rolo" role="img" aria-label="Melodia da voz: cada barra é uma nota, na linha da sua altura. As barras andam para a esquerda e são cantadas ao tocar a linha branca.">
-          <div class="canto__faixas" id="voz-faixas"></div>
-          <div class="canto__notas" id="voz-notas"></div>
+        <div class="canto__rolo" id="voz-rolo">
+          <div class="canto__voz" role="img" aria-label="Melodia da voz: cada barra é uma nota, na linha da sua altura. As barras andam para a esquerda e são cantadas ao tocar a linha branca.">
+            <div class="canto__faixas" id="voz-faixas"></div>
+            <div class="canto__notas" id="voz-notas"></div>
+          </div>
+          <!-- Acompanhamento: a versão de teclado da mesma música, na mesma linha de leitura -->
+          <div class="acomp__barra" id="voz-acomp-barra">
+            <span class="acomp__titulo">Acompanhamento</span>
+            <div class="acomp__opcoes" id="voz-acomp-opcoes" role="group" aria-label="Acompanhamento">
+              <button type="button" data-acomp="teclado" aria-pressed="true">Teclado</button>
+              <button type="button" data-acomp="nenhum" aria-pressed="false">Nenhum</button>
+            </div>
+            <span class="acomp__transposicao" id="voz-acomp-transposicao" hidden></span>
+            <div class="som acomp__som" role="group" aria-label="Som do acompanhamento">
+              <button type="button" class="som__mudo" id="voz-acomp-mudo" aria-pressed="false" aria-label="Silenciar o acompanhamento">
+                <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
+                <svg class="icone-mudo" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M16 9.5l5 5"></path><path d="M21 9.5l-5 5"></path></svg>
+              </button>
+              <input type="range" id="voz-acomp-volume" aria-label="Volume do acompanhamento" min="0" max="100" step="1" value="55">
+            </div>
+            <span class="acomp__legenda"><span><i class="amostra-acomp amostra-acomp--direita" aria-hidden="true"></i>mão direita</span><span><i class="amostra-acomp amostra-acomp--esquerda" aria-hidden="true"></i>mão esquerda</span></span>
+          </div>
+          <div class="acomp__rolo" id="voz-acomp-rolo" role="img" aria-label="Notas do acompanhamento de teclado, no mesmo tempo da melodia">
+            <div class="acomp__notas" id="voz-acomp-notas"></div>
+            <p class="acomp__vazio" id="voz-acomp-vazio" hidden>Sem acompanhamento: só a guia da voz toca.</p>
+          </div>
           <span class="canto__sombra" aria-hidden="true"></span>
           <span class="canto__leitura" aria-hidden="true"></span>
         </div>
+        <div class="acomp__teclas" id="voz-acomp-teclas" aria-hidden="true"></div>
       </div>
     </main>
 
@@ -211,6 +235,7 @@
     <footer class="rodape" id="rodape-voz" hidden>
       <span>Cante a nota quando a barra encostar na linha branca e segure enquanto ela passa.</span>
       <span>A vírgula no alto marca onde respirar.</span>
+      <span>Quando a música tem versão de teclado, ela toca embaixo como acompanhamento, com volume próprio. Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
       <span>Role o mouse sobre as notas, arraste ou use a barra de posição para percorrer a música.</span>
     </footer>
   </div>

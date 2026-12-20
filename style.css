@@ -740,16 +740,23 @@ input:focus-visible,
 .canto__corpo {
   --linhas: 20;
   --nota-passada: color-mix(in srgb, var(--destaque) 38%, var(--painel));
+  --alt-barra: 48px;     /* barra do acompanhamento */
+  --alt-acomp: 168px;    /* faixa das notas do acompanhamento */
   flex: 1 1 auto;
   min-height: 0;
-  display: flex;
+  display: grid;
+  grid-template-columns: 76px minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) var(--alt-barra) var(--alt-acomp);
   padding: 18px 28px 8px;
   overflow-y: auto;
 }
+/* Sem acompanhamento, a voz ocupa a altura toda */
+.canto__corpo--sem-acomp { grid-template-rows: minmax(0, 1fr); }
+.canto__corpo--sem-acomp .acomp__barra, .canto__corpo--sem-acomp .acomp__rolo, .canto__corpo--sem-acomp .acomp__teclas { display: none; }
 
 .canto__nomes, .canto__faixas { display: flex; flex-direction: column; }
 /* Cada linha tem pelo menos a altura da barra mais a da sílaba */
-.canto__nomes { flex: 0 0 76px; min-height: calc(var(--linhas) * 24px); }
+.canto__nomes { grid-column: 1; grid-row: 1; min-height: calc(var(--linhas) * 16px); padding-top: 1px; }
 
 .canto__nome { flex: 1 1 0; min-height: 0; display: flex; align-items: center; }
 .canto__nome span {
@@ -770,9 +777,11 @@ input:focus-visible,
 
 .canto__rolo {
   --leitura: min(200px, 24%);
-  flex: 1 1 auto;
+  grid-column: 2;
+  grid-row: 1 / -1;
   min-width: 0;
-  min-height: calc(var(--linhas) * 24px);
+  display: flex;
+  flex-direction: column;
   position: relative;
   overflow: hidden;
   border: 1px solid var(--linha);
@@ -782,6 +791,7 @@ input:focus-visible,
   cursor: grab;
 }
 
+.canto__voz { flex: 1 1 0; min-height: calc(var(--linhas) * 16px); position: relative; }
 .canto__faixas { position: absolute; inset: 0; }
 .canto__faixa { flex: 1 1 0; border-bottom: 1px solid #23272f; background: #1f232a; }
 .canto__faixa--sustenido { background: #191c22; }
@@ -846,6 +856,59 @@ input:focus-visible,
   box-shadow: 0 0 10px rgba(255, 255, 255, 0.45);
   pointer-events: none;
 }
+
+/* Acompanhamento na tela de voz */
+
+.acomp__barra {
+  flex: 0 0 var(--alt-barra);
+  position: relative;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 6px 16px;
+  padding: 0 14px;
+  border-top: 1px solid var(--linha);
+  border-bottom: 1px solid var(--linha);
+  background: #171a1f;
+  font-size: 12px;
+  color: var(--texto-fraco);
+  overflow: hidden;
+  cursor: default;
+}
+.acomp__titulo { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase; }
+.acomp__opcoes { display: flex; padding: 2px; border: 1px solid var(--linha-forte); border-radius: 10px; background: var(--painel); }
+.acomp__opcoes button { height: 32px; padding: 0 13px; border: 0; border-radius: 8px; background: transparent; color: var(--texto); font-size: 13px; font-weight: 600; }
+.acomp__opcoes button[aria-pressed="true"] { background: var(--mao-esquerda); color: var(--fundo); }
+.acomp__transposicao { height: 26px; display: flex; align-items: center; padding: 0 10px; border-radius: 13px; background: #23272f; color: var(--texto); white-space: nowrap; }
+.acomp__som { margin-left: auto; }
+.acomp__som input { accent-color: var(--mao-esquerda); }
+.acomp__legenda { display: flex; gap: 12px; white-space: nowrap; }
+.acomp__legenda span { display: flex; align-items: center; gap: 5px; }
+.amostra-acomp { width: 18px; height: 5px; border-radius: 2px; }
+.amostra-acomp--direita, .acomp__nota--direita { background: #d8c9a3; }
+.amostra-acomp--esquerda, .acomp__nota--esquerda { background: var(--mao-esquerda); }
+
+.acomp__rolo { flex: 0 0 var(--alt-acomp); position: relative; background: #16191e; }
+.acomp__notas { position: absolute; top: 4px; bottom: 16px; left: var(--leitura); will-change: transform; }
+.acomp__nota {
+  position: absolute;
+  top: calc(var(--i) * 100% / var(--teclas));
+  height: max(3px, calc(100% / var(--teclas) - 1px));
+  border-radius: 2px;
+}
+.acomp__nota--passada { opacity: 0.35; }
+.acomp__nota--agora { background: #fff; }
+.acomp__compasso { position: absolute; top: -4px; bottom: -16px; width: 1px; background: #2b303a; }
+.acomp__compasso span { position: absolute; left: 5px; bottom: 2px; font-family: var(--mono); font-size: 10px; font-weight: 700; color: #8d94a1; }
+.acomp__vazio { position: absolute; inset: 0; margin: 0; display: flex; align-items: center; justify-content: center; font-size: 14px; color: var(--texto-fraco); }
+
+/* Teclado em pé, ao lado do acompanhamento: mostra as teclas que estão soando */
+.acomp__teclas { grid-column: 1; grid-row: 3; display: flex; flex-direction: column; padding: 5px 10px 17px 32px; position: relative; }
+.acomp__tecla { flex: 1 1 0; border-bottom: 1px solid var(--fundo); border-radius: 0 2px 2px 0; background: #d9d4c7; }
+.acomp__tecla--preta { background: #2a2e38; }
+.acomp__tecla--direita { background: #f2d58a; }
+.acomp__tecla--esquerda { background: var(--mao-esquerda); }
+.acomp__oitava { position: absolute; left: 0; font-family: var(--mono); font-size: 10px; font-weight: 700; color: var(--texto-fraco); transform: translateY(-50%); }
 
 /* Rodapé */
 
@@ -1065,7 +1128,11 @@ input:focus-visible,
 /* Tela de voz em telas estreitas ou baixas */
 @media (max-width: 760px), (max-height: 600px) {
   .canto__corpo { padding: 10px 12px 6px; }
-  .canto__nomes { flex-basis: 56px; }
+  .canto__corpo { grid-template-columns: 56px minmax(0, 1fr); --alt-acomp: 110px; }
+  .acomp__legenda, .acomp__titulo { display: none; }
+  .acomp__som input { display: none; }
+  .acomp__teclas { padding-left: 4px; }
+  .acomp__oitava { display: none; }
   .canto__nome span { width: 48px; font-size: 11px; }
   .oitava > span { display: none; }
 }
