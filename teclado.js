@@ -9,7 +9,6 @@ window.Teclado = (function () {
   const NOMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
   const PRETAS = [1, 3, 6, 8, 10];
   const PX_POR_PASSO = 40;  // altura de um passo (meio tempo) no rolo
-  const ESPERA = 8;         // passos vazios antes da primeira nota
 
   const rolo = document.getElementById('rolo');
   const camada = document.getElementById('rolo-notas');
@@ -22,7 +21,7 @@ window.Teclado = (function () {
   let notas = [];
   let totalPassos = 0;
   let passosPorCompasso = 8;
-  let passo = -ESPERA;      // posição atual, em passos
+  let passo = 0;            // posição atual, em passos
   let velocidade = 1;
   let tocando = false;
   let quadro = 0;
@@ -251,7 +250,7 @@ window.Teclado = (function () {
 
     campoPosicao.max = String(compassos - 1);
     compassoTotal.textContent = String(compassos);
-    irPara(-ESPERA);
+    irPara(-espera());
   }
 
   function desenhar() {
@@ -302,8 +301,18 @@ window.Teclado = (function () {
     });
   }
 
+  /*
+   * Passos vazios antes da primeira nota: o bastante para ela entrar pelo topo da
+   * área de notas e descer o percurso inteiro, com no mínimo dois compassos.
+   * Sem isso, a música começaria de repente, com a primeira nota já perto do teclado.
+   */
+  function espera() {
+    const alturaEmPassos = Math.ceil(rolo.clientHeight / PX_POR_PASSO) + 2;
+    return Math.max(2 * passosPorCompasso, alturaEmPassos);
+  }
+
   function irPara(novoPasso) {
-    passo = Math.min(totalPassos + 2, Math.max(-ESPERA, novoPasso));
+    passo = Math.min(totalPassos + 2, Math.max(-espera(), novoPasso));
     // Um salto não dispara as notas puladas e corta as que estavam soando.
     silenciar();
     reposicionarSom();
@@ -335,7 +344,7 @@ window.Teclado = (function () {
 
   function tocar() {
     if (!dados || tocando) return;
-    if (passo >= totalPassos) irPara(-ESPERA);
+    if (passo >= totalPassos) irPara(-espera());
     ligarAudio();
     reposicionarSom();
     tocando = true;
@@ -391,7 +400,7 @@ window.Teclado = (function () {
     montar,
     tocar,
     pausar,
-    reiniciar: () => irPara(-ESPERA),
+    reiniciar: () => irPara(-espera()),
     definirVelocidade: (valor) => { velocidade = valor; },
     aoTerminar: null,
     get tocando() { return tocando; }
