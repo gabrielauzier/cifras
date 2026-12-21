@@ -13,9 +13,9 @@ Abra o `index.html` no navegador. Não há instalação, dependências nem etapa
 
 - Escolha a música no seletor do topo.
 - No violão, a roda do mouse rola a página na horizontal, e o botão "Rolagem" abre a rolagem automática.
-- Em músicas com versão para teclado, o alternador Violão/Teclado troca de tela.
+- O alternador do topo mostra só os instrumentos que a música tem, e some quando ela tem um só.
 
-O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`.
+O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`. Sem o instrumento, abre no primeiro que a música tem: `#here-without-you` no violão, `#canto-aquecimento-1` no teclado.
 
 ## Arquivos
 
@@ -80,6 +80,7 @@ acompanhamento: {
 Encaixar uma versão notada de **outra** execução é o caminho mais frágil dos dois: duas gravações têm rubatos diferentes, e um encaixe linear (início + passo) não acompanha isso. Quando o áudio da gravação estiver à mão, prefira `gravado`.
 - **Editar a voz:** na tela de voz, o botão Editar permite corrigir a melodia no próprio diagrama: escolher uma nota, arrastar para mudar o tempo e a altura, esticar pela ponta direita, criar com dois cliques no vazio, excluir, trocar a sílaba e ligar à nota anterior, com desfazer. Acima das linhas de altura há a linha Letra, em que cada nota aparece de novo como uma ficha com a sílaba, todas na mesma altura; clicar na ficha escolhe a nota. As alterações ficam guardadas no navegador até você baixar o arquivo corrigido (`musicas/<id>-voz.js`) e colocá-lo no repositório.
 - **Teclado:** o formato está explicado no começo de `musicas/all-of-me-teclado.js`. Cada nota é escrita como `passo:notas:duração`, em um texto por compasso.
+- **Exercícios de canto:** os seis de `musicas/canto-agudos-teclado.js` usam o mesmo formato de teclado, com uma diferença: o compasso não tem 4 tempos, tem o tanto de tempos que a repetição dura, e um passo é um tempo. Assim cada compasso é uma repetição do exercício e o número do compasso é o número da repetição. A tônica sobe um semitom por compasso até o topo e desce pelo mesmo caminho, então a armadura é 0 e cada nota leva o próprio acidente. São exercícios, não músicas: não têm violão, e `#canto-aquecimento-1` abre no teclado. Em `musicas/canto-agudos-voz.js` está o que se canta, com a própria versão de teclado como acompanhamento: ele toca o acorde e, junto com quem canta, o desenho, como o professor faz no vídeo. Como os dois arquivos saem da mesma grade, o encaixe é exato — `inicio: 0`, `passo` igual a um tempo e `transpor: 0`.
 
 ## Sobre o dedilhado
 
@@ -90,6 +91,7 @@ O dedo sugerido segue o modelo ergonômico de Parncutt e colegas (1997), com ext
 - O som de piano vem do banco FluidR3_GM, na versão convertida pelo projeto [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts), de Benjamin Gleitzman. Os sons são distribuídos sob a licença [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/).
 - Os arranjos de violão seguem as videoaulas do Cifra Club.
 - As notas de teclado de All of Me foram extraídas do tutorial do canal PHianonize.
+- Os exercícios de canto saíram da aula "Como melhorar meus agudos? Aula COMPLETA E GRATUITA de Canto (versão Masculina)", do canal Raphael Begosso. As notas foram lidas quadro a quadro do teclado que o vídeo mostra na tela, não do áudio; a aula transcrita e o que ficou incerto estão no second-brain, em `resources/musica/como-melhorar-meus-agudos-aula-de-canto-voz-masculina/`. A melodia da voz deles é o desenho do exercício, igual ao que o teclado toca na mão direita, não uma transcrição do canto do professor: ninguém analisou o áudio.
 
 ## Voz original
 
