@@ -375,6 +375,11 @@
     return TECLADOS.find((t) => t.id === musica.id) || null;
   }
 
+  /* O violão vem dos trechos da própria música: sem trechos, não há o que mostrar. */
+  function temViolao(musica) {
+    return !!(musica.trechos && musica.trechos.length);
+  }
+
   const VOZES = window.VOZES || [];
   const canto = document.getElementById('canto');
 
@@ -389,18 +394,28 @@
     rodapeInicio.hidden = true;
     seletorCaixa.hidden = false;
     botaoVoltar.hidden = false;
+    const violao = temViolao(musicaAtual);
     const teclado = tecladoDe(musicaAtual);
     const voz = vozDe(musicaAtual);
-    instrumento = qual === 'teclado' && teclado ? 'teclado' : qual === 'voz' && voz ? 'voz' : 'violao';
+    // O endereço manda, quando a música tem o instrumento pedido. Quando não tem
+    // — um exercício de canto só existe no teclado —, abre no primeiro que ela tem,
+    // em vez de cair no violão e mostrar uma tela vazia.
+    instrumento =
+      qual === 'teclado' && teclado ? 'teclado' :
+      qual === 'voz' && voz ? 'voz' :
+      violao ? 'violao' :
+      teclado ? 'teclado' :
+      voz ? 'voz' : 'violao';
     const noTeclado = instrumento === 'teclado';
     const naVoz = instrumento === 'voz';
     const foraDoViolao = noTeclado || naVoz;
 
-    instrumentos.hidden = !teclado && !voz;
+    const tem = { violao: violao, teclado: !!teclado, voz: !!voz };
+    // Com um instrumento só não há para onde alternar, e o grupo inteiro some.
+    instrumentos.hidden = Object.keys(tem).filter((id) => tem[id]).length < 2;
     instrumentos.querySelectorAll('button').forEach((botao) => {
       botao.setAttribute('aria-pressed', String(botao.dataset.instrumento === instrumento));
-      if (botao.dataset.instrumento === 'teclado') botao.hidden = !teclado;
-      if (botao.dataset.instrumento === 'voz') botao.hidden = !voz;
+      botao.hidden = !tem[botao.dataset.instrumento];
     });
     pista.hidden = foraDoViolao;
     nav.hidden = foraDoViolao;
@@ -798,7 +813,7 @@
   /* Os instrumentos que a música já tem: o violão vem dos trechos, os outros dos arquivos próprios. */
   function instrumentosDe(musica) {
     const tem = [];
-    if (musica.trechos && musica.trechos.length) tem.push('violao');
+    if (temViolao(musica)) tem.push('violao');
     if (tecladoDe(musica)) tem.push('teclado');
     if (vozDe(musica)) tem.push('voz');
     return tem;

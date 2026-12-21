@@ -13,9 +13,9 @@ Abra o `index.html` no navegador. Não há instalação, dependências nem etapa
 
 - Escolha a música no seletor do topo.
 - No violão, a roda do mouse rola a página na horizontal, e o botão "Rolagem" abre a rolagem automática.
-- Em músicas com versão para teclado, o alternador Violão/Teclado troca de tela.
+- O alternador do topo mostra só os instrumentos que a música tem, e some quando ela tem um só.
 
-O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`.
+O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`. Sem o instrumento, abre no primeiro que a música tem: `#here-without-you` no violão, `#canto-aquecimento-1` no teclado.
 
 ## Arquivos
 
@@ -65,9 +65,22 @@ O primeiro texto é a linha de acordes, e a posição de cada acorde indica em q
 
 - **Violão:** copie um arquivo de `musicas/`, troque os dados e inclua o `<script>` dele no `index.html`. O formato está explicado no começo de `musicas/ressuscita-me.js`.
 - **Violão com som:** se as frases com tablatura tiverem `ritmo` (quantas semicolcheias cada coluna dura) e a música tiver `andamento`, a reprodução toca as notas com timbre de violão de nylon e muda a cor de cada número enquanto ele soa. Em Ressuscita-me, o ritmo foi medido na videoaula e é aproximado. O controle tem um botão que troca o timbre entre nylon e aço. O som fica em `violao.js` e as gravações em `sons/violao.js` (nylon) e `sons/violao-aco.js` (aço), ambas do FluidR3_GM, CC BY 3.0.
-- **Voz:** o formato está explicado no começo de `musicas/ressuscita-me-voz.js`. Cada nota é escrita como `início:duração:nota[:sílaba]`, em segundos e número MIDI; um til (`~`) no lugar da sílaba marca uma ligadura, isto é, uma nota que continua a sílaba da anterior. A tela fica em `voz.js`: as notas passam na horizontal, na linha da sua altura, e uma guia sintetizada toca a melodia. A melodia de Ressuscita-me foi extraída por programa e ainda não foi conferida de ouvido. Se a música também tem versão de teclado, o campo `acompanhamento` da voz diz como as duas se encaixam (instante do compasso 1, duração do passo e transposição), e o teclado toca como backing track, com som de piano e volume próprio. Na tela, ele aparece em uma faixa abaixo da grade; no modo de edição, vai para o fundo da grade da voz, em roxo, com cada nota preenchendo a linha da sua altura, na oitava mais próxima do que a voz canta naquele instante.
+- **Voz:** o formato está explicado no começo de `musicas/ressuscita-me-voz.js`. Cada nota é escrita como `início:duração:nota[:sílaba]`, em segundos e número MIDI; um til (`~`) no lugar da sílaba marca uma ligadura, isto é, uma nota que continua a sílaba da anterior. A tela fica em `voz.js`: as notas passam na horizontal, na linha da sua altura, e uma guia sintetizada toca a melodia. A melodia de Ressuscita-me foi extraída por programa e ainda não foi conferida de ouvido. O campo `acompanhamento` da voz diz de onde vem o backing track, e o seletor Acompanhamento escolhe entre o que houver, sempre com volume próprio:
+
+```js
+acompanhamento: {
+  teclado: { inicio: -6.33, passo: 0.2379, transpor: 1 },   // a versão de teclado da mesma música
+  gravado: { audio: "ressuscita-me-acomp.m4a", audioInicio: 0 }   // a própria gravação, sem o canto
+}
+```
+
+- **`teclado`** diz como a versão de teclado se encaixa nesta gravação: o instante do compasso 1, a duração do passo e a transposição para o tom da voz. O teclado toca com som de piano e aparece em uma faixa abaixo da grade; no modo de edição, vai para o fundo da grade da voz, em roxo, com cada nota preenchendo a linha da sua altura, na oitava mais próxima do que a voz canta naquele instante.
+- **`gravado`** é um arquivo de áudio com a própria gravação de onde a melodia saiu, sem o canto. Como é a mesma execução, ele anda junto com a melodia sem nenhum encaixe a medir, e por isso não tem notas para desenhar: a faixa fica com um recado no lugar das barras. Como a voz original, a gravação tem direito autoral e não vai para este repositório, então o campo só existe nas versões servidas no computador.
+
+Encaixar uma versão notada de **outra** execução é o caminho mais frágil dos dois: duas gravações têm rubatos diferentes, e um encaixe linear (início + passo) não acompanha isso. Quando o áudio da gravação estiver à mão, prefira `gravado`.
 - **Editar a voz:** na tela de voz, o botão Editar permite corrigir a melodia no próprio diagrama: escolher uma nota, arrastar para mudar o tempo e a altura, esticar pela ponta direita, criar com dois cliques no vazio, excluir, trocar a sílaba e ligar à nota anterior, com desfazer. Acima das linhas de altura há a linha Letra, em que cada nota aparece de novo como uma ficha com a sílaba, todas na mesma altura; clicar na ficha escolhe a nota. As alterações ficam guardadas no navegador até você baixar o arquivo corrigido (`musicas/<id>-voz.js`) e colocá-lo no repositório.
 - **Teclado:** o formato está explicado no começo de `musicas/all-of-me-teclado.js`. Cada nota é escrita como `passo:notas:duração`, em um texto por compasso.
+- **Exercícios de canto:** os seis de `musicas/canto-agudos-teclado.js` usam o mesmo formato de teclado, com uma diferença: o compasso não tem 4 tempos, tem o tanto de tempos que a repetição dura, e um passo é um tempo. Assim cada compasso é uma repetição do exercício e o número do compasso é o número da repetição. A tônica sobe um semitom por compasso até o topo e desce pelo mesmo caminho, então a armadura é 0 e cada nota leva o próprio acidente. São exercícios, não músicas: não têm violão, e `#canto-aquecimento-1` abre no teclado. Em `musicas/canto-agudos-voz.js` está o que se canta, com a própria versão de teclado como acompanhamento: ele toca o acorde e, junto com quem canta, o desenho, como o professor faz no vídeo. Como os dois arquivos saem da mesma grade, o encaixe é exato — `inicio: 0`, `passo` igual a um tempo e `transpor: 0`.
 
 ## Sobre o dedilhado
 
@@ -78,6 +91,7 @@ O dedo sugerido segue o modelo ergonômico de Parncutt e colegas (1997), com ext
 - O som de piano vem do banco FluidR3_GM, na versão convertida pelo projeto [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts), de Benjamin Gleitzman. Os sons são distribuídos sob a licença [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/).
 - Os arranjos de violão seguem as videoaulas do Cifra Club.
 - As notas de teclado de All of Me foram extraídas do tutorial do canal PHianonize.
+- Os exercícios de canto saíram da aula "Como melhorar meus agudos? Aula COMPLETA E GRATUITA de Canto (versão Masculina)", do canal Raphael Begosso. As notas foram lidas quadro a quadro do teclado que o vídeo mostra na tela, não do áudio; a aula transcrita e o que ficou incerto estão no second-brain, em `resources/musica/como-melhorar-meus-agudos-aula-de-canto-voz-masculina/`. A melodia da voz deles é o desenho do exercício, igual ao que o teclado toca na mão direita, não uma transcrição do canto do professor: ninguém analisou o áudio.
 
 ## Voz original
 

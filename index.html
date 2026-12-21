@@ -29,7 +29,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="style.css?v=05503be8">
+  <link rel="stylesheet" href="style.css?v=1e1d77c3">
 </head>
 <body>
   <div class="app">
@@ -232,11 +232,12 @@
             <div class="acomp__notas" id="voz-acomp-notas" aria-hidden="true"></div>
             <div class="canto__notas" id="voz-notas"></div>
           </div>
-          <!-- Controles do acompanhamento: a versão de teclado da mesma música -->
+          <!-- Controles do acompanhamento: a versão de teclado, ou a própria gravação sem o canto -->
           <div class="acomp__barra" id="voz-acomp-barra">
             <span class="acomp__titulo">Acompanhamento</span>
             <div class="acomp__opcoes" id="voz-acomp-opcoes" role="group" aria-label="Acompanhamento">
               <button type="button" data-acomp="teclado" aria-pressed="true">Teclado</button>
+              <button type="button" data-acomp="gravado" aria-pressed="false" hidden>Violão da aula</button>
               <button type="button" data-acomp="nenhum" aria-pressed="false">Nenhum</button>
             </div>
             <span class="acomp__transposicao" id="voz-acomp-transposicao" hidden></span>
@@ -308,7 +309,7 @@
       <span>Clique no nome de uma nota, à esquerda, para destacar a linha dela e ouvir a altura.</span>
       <span>Na linha Letra, o traço embaixo de cada sílaba dura o mesmo que a nota, e o que já foi cantado muda de cor. Clicar em uma sílaba escolhe a nota.</span>
       <span>Um traço fino entre duas barras liga notas da mesma sílaba: a voz muda de nota sem começar outra sílaba.</span>
-      <span>Quando a música tem versão de teclado, ela toca embaixo como acompanhamento, com volume próprio. Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
+      <span>O acompanhamento toca embaixo, com volume próprio: a versão de teclado da música, ou a própria gravação sem o canto, quando o áudio está no computador. Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
       <span>Role o mouse sobre as notas, arraste ou use a barra de posição para percorrer a música.</span>
       <span class="rodape__edicao">Em Editar: o acompanhamento aparece em roxo no fundo da grade, na oitava da voz; clique na nota ou na ficha da letra escolhe a nota, arrastar muda o tempo e a altura, a ponta direita estica, dois cliques no vazio criam uma nota. Setas movem, Shift + setas esticam, Delete exclui, Ctrl+Z desfaz.</span>
     </footer>
@@ -319,9 +320,11 @@
   <script src="musicas/ressuscita-me.js?v=0f40bc01"></script>
   <script src="musicas/all-of-me.js?v=136a4049"></script>
   <script src="musicas/here-without-you.js?v=41bb4415"></script>
+  <script src="musicas/canto-agudos.js?v=6947d0ab"></script>
   <!-- Versões para teclado: cada arquivo acrescenta uma música a window.TECLADOS -->
   <script src="musicas/all-of-me-teclado.js?v=a5ef5fe2"></script>
   <script src="musicas/ressuscita-me-teclado.js?v=8e56ad92"></script>
+  <script src="musicas/canto-agudos-teclado.js?v=e0fa0e94"></script>
   <script src="dedilhado.js?v=b686973b"></script>
   <script src="notacao.js?v=1f5b1b03"></script>
   <script src="partitura.js?v=bf3852dc"></script>
@@ -330,7 +333,8 @@
   <!-- Versões para voz: cada arquivo acrescenta uma melodia a window.VOZES -->
   <script src="musicas/ressuscita-me-voz.js?v=dd22c75e"></script>
   <script src="musicas/all-of-me-voz.js?v=9edea8d8"></script>
-  <script src="voz.js?v=26901510"></script>
-  <script src="app.js?v=d7511806"></script>
+  <script src="musicas/canto-agudos-voz.js?v=a47f9e28"></script>
+  <script src="voz.js?v=6e642c6c"></script>
+  <script src="app.js?v=eb4adc6c"></script>
 </body>
 </html>

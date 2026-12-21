@@ -894,6 +894,9 @@ input:focus-visible,
 /* No modo de edição o acompanhamento vai para o fundo da grade: a faixa própria some */
 .canto__corpo--acomp-no-fundo { grid-template-rows: var(--alt-letra) minmax(calc(var(--linhas) * 16px), 1fr) var(--alt-barra); }
 .canto__corpo--acomp-no-fundo .acomp__rolo, .canto__corpo--acomp-no-fundo .acomp__teclas { display: none; }
+/* Acompanhamento gravado: não há notas, então o teclado em pé e a legenda das mãos saem */
+.canto__corpo--acomp-gravado .acomp__teclas { display: none; }
+.canto__corpo--acomp-gravado .acomp__barra .acomp__legenda--faixa { display: none; }
 .acomp__barra .acomp__legenda--fundo, .canto__corpo--acomp-no-fundo .acomp__barra .acomp__legenda--faixa { display: none; }
 .canto__corpo--acomp-no-fundo .acomp__barra .acomp__legenda--fundo { display: flex; }
 

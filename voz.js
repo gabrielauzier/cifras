@@ -3,9 +3,13 @@
  * sua altura, e devem ser cantadas quando tocam a linha de leitura. Uma guia
  * sintetizada toca a melodia para servir de referência.
  *
- * Quando a música tem versão de teclado e a voz diz como as duas se encaixam
- * ("acompanhamento" nos dados), o teclado aparece embaixo, na mesma linha de
- * leitura, e toca junto com som de piano.
+ * O acompanhamento vem de um de dois lugares, escolhidos no seletor "Acompanhamento":
+ * - a versão de teclado da mesma música, quando a voz diz como as duas se encaixam
+ *   ("acompanhamento.teclado"): o teclado aparece embaixo, na mesma linha de leitura,
+ *   e toca com som de piano;
+ * - a própria gravação de onde a melodia saiu, sem o canto ("acompanhamento.gravado"):
+ *   um arquivo de áudio que toca junto. Como é a mesma execução, ele já nasce no tempo
+ *   certo, sem encaixe a medir, e por isso não tem notas para desenhar.
  */
 window.Voz = (function () {
   'use strict';
@@ -48,8 +52,10 @@ window.Voz = (function () {
   let linhaEscolhida = null; // altura (MIDI) da linha destacada pelo clique no nome da nota
   let faixasDaVoz = [];      // as faixas de fundo, na mesma ordem dos nomes
   let acomp = [];        // acompanhamento: { ini, fim, midi, mao, el }
-  let comAcomp = false;  // a música tem acompanhamento?
+  let comAcomp = false;  // a música tem acompanhamento de teclado?
   let acompLigado = true;
+  let encaixeGravado = null;  // o que o arquivo da música diz: { audio, audioInicio }
+  let acompAtual = 'teclado';
   let comeco = 0;        // o acompanhamento pode começar antes da voz (tempo negativo)
   let duracao = 0;
   let maisAguda = 0;
@@ -91,10 +97,13 @@ window.Voz = (function () {
   /* Lê o acompanhamento: as notas do teclado no tempo e no tom da voz. O desenho vem depois. */
   function montarAcompanhamento(voz, teclado) {
     const encaixe = voz.acompanhamento && voz.acompanhamento.teclado;
+    descartarGravado();
+    encaixeGravado = (voz.acompanhamento && voz.acompanhamento.gravado) || null;
     acomp = [];
     compassosDoAcomp = [];
     comAcomp = Boolean(encaixe && teclado && window.Notacao);
-    corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp);
+    // A barra do acompanhamento some só quando não há nem teclado nem gravação.
+    corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp && !encaixeGravado);
     if (!comAcomp) return;
 
     const transpor = encaixe.transpor || 0;
@@ -391,7 +400,9 @@ window.Voz = (function () {
   function medirTempo() {
     const todas = notas.concat(acomp);
     comeco = comAcomp ? Math.min(0, Math.min(...acomp.map((n) => n.ini)) - 1.5) : 0;
-    duracao = todas.length ? Math.max(...todas.map((n) => n.fim)) + 1.5 : 0;
+    // A gravação costuma ter uma cauda depois da última nota cantada: a música vai até lá.
+    const fimGravado = gravado && gravado.som.duration ? gravado.inicio + gravado.som.duration : 0;
+    duracao = Math.max(todas.length ? Math.max(...todas.map((n) => n.fim)) : 0, fimGravado) + 1.5;
     campoPosicao.min = String(Math.floor(comeco));
     campoPosicao.max = String(Math.ceil(duracao));
     tempoTotal.textContent = relogio(duracao - comeco);
@@ -408,7 +419,7 @@ window.Voz = (function () {
     prepararTipos(voz);
     montarAcompanhamento(voz, teclado);   // primeiro os dados: a grade desenha o acompanhamento no fundo
     construirVoz();
-    escolherAcompanhamento('teclado');
+    escolherAcompanhamento(encaixeGravado ? 'gravado' : comAcomp ? 'teclado' : 'nenhum');
     medirTempo();
     tempo = comeco;
     acesasAcomp = new Set();
@@ -493,6 +504,7 @@ window.Voz = (function () {
     desenhar(true);
     tocando = estava;
     seguirOriginal(true);
+    seguirGravado(true);
   }
 
   /* ---------- Som: a guia da voz (sintetizada) e o acompanhamento (piano gravado) ---------- */
@@ -611,8 +623,155 @@ window.Voz = (function () {
     vibratoDepois: 0.45,  // o vibrato só começa depois de sustentar este tempo
     vibratoCresce: 0.6,   // e leva este tempo para chegar à profundidade toda
     vibratoMinimo: 0.8,   // notas mais curtas que isto não têm vibrato
+    trinadoHz: 25,        // "brr": quantas vezes por segundo os lábios abrem e fecham
+    trinadoQuanto: 0.35,  // e quanto isso faz o volume pulsar
     formantes: [[650, 6, 1], [1080, 9, 0.5], [2650, 10, 0.18]]   // frequência, estreiteza e peso
   };
+  /*
+   * A fonte. Uma onda dente de serra é o atalho: tem os harmônicos caindo a -6 dB por oitava,
+   * como uma voz, mas com uma quina infinitamente afiada, e é daí que vem o som de apito.
+   * A prega vocal não faz uma quina: abre devagar, fecha depressa e fica fechada um tempo. O que
+   * chega aos lábios é a derivada desse fluxo, porque a irradiação na boca deriva o sinal, e essa
+   * derivada tem um mergulho só, no instante em que a prega fecha.
+   *
+   * Modelo de Rosenberg B. A derivada é calculada uma vez, virada em harmônicos e guardada como
+   * onda do oscilador. [?] Os dois números são os típicos da literatura, para ajustar de ouvido.
+   */
+  const GLOTE = {
+    abrir: 0.4,        // quanto do período a prega passa abrindo
+    fechar: 0.16,      // e fechando; no resto do período ela fica fechada
+    harmonicos: 48     // quantos harmônicos descrevem o pulso
+  };
+  let ondaGlotica = null;
+
+  /* Os harmônicos da derivada do pulso glótico. Um contexto de áudio só, então calcula uma vez. */
+  function ondaDaGlote() {
+    if (ondaGlotica) return ondaGlotica;
+    const { abrir, fechar, harmonicos } = GLOTE;
+    const N = 2048;
+    const pulso = new Float32Array(N);
+    for (let k = 0; k < N; k++) {
+      const t = k / N;
+      // Abrindo: meia senoide subindo. Fechando: o mergulho, que termina na quina do fechamento.
+      if (t < abrir) pulso[k] = (Math.PI / (2 * abrir)) * Math.sin(Math.PI * t / abrir);
+      else if (t < abrir + fechar) pulso[k] = -(Math.PI / (2 * fechar)) * Math.sin(Math.PI * (t - abrir) / (2 * fechar));
+    }
+    const real = new Float32Array(harmonicos + 1);
+    const imag = new Float32Array(harmonicos + 1);
+    for (let n = 1; n <= harmonicos; n++) {
+      let a = 0, b = 0;
+      for (let k = 0; k < N; k++) {
+        const angulo = 2 * Math.PI * n * k / N;
+        a += pulso[k] * Math.cos(angulo);
+        b += pulso[k] * Math.sin(angulo);
+      }
+      real[n] = 2 * a / N;
+      imag[n] = 2 * b / N;
+    }
+    ondaGlotica = audio.createPeriodicWave(real, imag);
+    return ondaGlotica;
+  }
+
+  /*
+   * As vogais do português. Numa síntese de formantes, trocar de vogal é mover os filtros: é só
+   * isso que separa um "ó" de um "ê". Quem diz qual vogal é são F1 e F2; F3 quase não entra.
+   *
+   * F1 e F2 em hertz: medianas de 40 homens na tarefa de vogal sustentada, que é o que uma guia
+   * de canto faz, de Viegas, Viegas, Guimarães, Souza, Luiz, Simões-Zenari e Nemr, Rev. CEFAC
+   * 21(6), 2019, de acesso aberto: https://doi.org/10.1590/1982-0216/201921612819
+   * F3 vem de Leme, Marcelino e Prado, CoDAS 28(5), 2016, que o mede e o anterior não:
+   * https://doi.org/10.1590/2317-1782/20162015104
+   *
+   * A primeira versão desta tabela tirava F1 e F2 do CoDAS também, e o "ó" saía com som de "é".
+   * Os dois estudos concordam nas vogais anteriores (o /i/ bate em 276 Hz nos dois), mas o CoDAS
+   * põe as posteriores com F2 alto demais — 1667 Hz no /ɔ/, contra 969 aqui —, e é F2 baixo que
+   * faz uma vogal soar posterior. A margem de tolerância que o próprio CoDAS publica para essas
+   * três é de 650 a 866 Hz, contra 222 nas anteriores: o estudo avisa que ali não dá pé.
+   * [?] Provavelmente o LPC de oito coeficientes a 11 kHz não separa F1 de F2 quando as duas
+   * estão juntas, que é justamente o caso das posteriores.
+   *
+   * A estreiteza e o peso de cada filtro não vêm de estudo nenhum: são os de SUAVE.formantes,
+   * ajustados de ouvido.
+   */
+  const VOGAIS = {
+    a: [753, 1346, 3053],
+    'é': [540, 1973, 2873],
+    'ê': [346, 2189, 3081],
+    i: [276, 2239, 3251],
+    'ó': [544, 969, 3338],
+    'ô': [394, 813, 3208],
+    u: [343, 797, 3235]
+  };
+  const PADRAO = SUAVE.formantes.map(([f]) => f);          // o timbre de quem não tem sílaba
+  const MOLDE = SUAVE.formantes.map(([, q, peso]) => [q, peso]);
+  /*
+   * [?] A ressonância do nariz não é medida: o estudo acima cobre só as sete vogais orais.
+   * Estes dois números são um ponto de partida para ajustar de ouvido, não um dado.
+   */
+  const NASAL = [270, 4];   // frequência e estreiteza da ressonância grave do nariz
+
+  /* Cada letra: a vogal que ela vale e se ela já vem nasal. */
+  const LETRAS = {
+    a: ['a', false], 'á': ['a', false], 'à': ['a', false], 'â': ['a', false], 'ã': ['a', true],
+    e: ['ê', false], 'é': ['é', false], 'ê': ['ê', false],
+    i: ['i', false], 'í': ['i', false], y: ['i', false],
+    o: ['ô', false], 'ó': ['ó', false], 'ô': ['ô', false], 'õ': ['ô', true],
+    u: ['u', false], 'ú': ['u', false]
+  };
+
+  /*
+   * O que a sílaba pede da boca. Fica com a última vogal da sílaba, que nestes exercícios é
+   * a única e nas músicas é a tônica da maioria das sílabas de uma nota só.
+   */
+  function bocaDe(silaba) {
+    const s = (silaba || '').toLowerCase().trim();
+    if (!s) return null;                             // sem sílaba: o timbre de antes
+    if (/^b?r+$/.test(s)) return { trinado: true };  // "brr": vibração de lábio
+    const letras = s.split('');
+    let vogal = null, nasal = false;
+    letras.forEach((letra, i) => {
+      const par = LETRAS[letra];
+      if (!par) return;
+      vogal = par[0];
+      nasal = par[1];
+      // Vogal seguida de M ou N que não abre outra sílaba: a vogal é nasal ("nem", mas não "nenê").
+      if ((letras[i + 1] === 'm' || letras[i + 1] === 'n') && !LETRAS[letras[i + 2]]) nasal = true;
+    });
+    if (!vogal) return /^[mn]+$/.test(s) ? { murmurio: true } : null;   // "mmm": só o nariz
+    return { freq: VOGAIS[vogal], nasal: nasal };
+  }
+
+  /*
+   * As quatro camadas do filtro — F1, F2, F3 e o nariz —, cada uma com frequência, estreiteza
+   * e peso. Peso 0 desliga a camada, e são sempre quatro para que trocar de vogal no meio de
+   * uma frase seja mover filtros que já existem, em vez de refazer a voz.
+   */
+  function camadas(timbre) {
+    const t = timbre || {};
+    const freq = t.freq || PADRAO;
+    // Nasalizar não é trocar a vogal: é abrir o nariz em paralelo à boca, o que acrescenta uma
+    // ressonância grave e abafa o primeiro formante. No murmúrio a boca fecha e sobra só o nariz.
+    const nariz = t.murmurio ? 1.1 : t.nasal ? 0.55 : 0;
+    const boca = t.murmurio ? 0 : 1;
+    return [
+      [freq[0], MOLDE[0][0], MOLDE[0][1] * boca * (t.nasal ? 0.6 : 1)],
+      [freq[1], MOLDE[1][0], MOLDE[1][1] * boca],
+      [freq[2], MOLDE[2][0], MOLDE[2][1] * boca],
+      [NASAL[0], NASAL[1], nariz]
+    ];
+  }
+
+  /* Troca a vogal sem recomeçar a nota: move os filtros, que é o que a boca faz. */
+  function moldar(v, timbre, agora) {
+    if (!v.camadas) return;
+    camadas(timbre).forEach(([f, q, peso], i) => {
+      v.camadas[i].filtro.frequency.setTargetAtTime(f, agora, 0.02);
+      v.camadas[i].filtro.Q.setTargetAtTime(q, agora, 0.02);
+      v.camadas[i].parte.gain.setTargetAtTime(peso * 2.2, agora, 0.02);
+    });
+    if (v.trinado) v.trinado.gain.setTargetAtTime(timbre && timbre.trinado ? SUAVE.trinadoQuanto : 0, agora, 0.02);
+    v.timbre = timbre;
+  }
   /*
    * Tipo da guia: "sintetizado" (som simples), "suave" (o experimento acima) ou "original",
    * a voz da gravação de onde a melodia foi tirada. A voz original só existe quando o arquivo
@@ -731,6 +890,81 @@ window.Voz = (function () {
     else tempo += erro * 0.1;
   }
 
+
+  /*
+   * ---------- Acompanhamento gravado ----------
+   * Um lado do áudio da própria gravação: o instrumento, sem o canto. Como a melodia da voz
+   * saiu desse mesmo áudio, os dois já andam juntos, e não há encaixe a medir. "audioInicio"
+   * (opcional) é o instante da melodia em que o arquivo começa; o padrão é 0.
+   *
+   * Como a voz original, o arquivo é baixado inteiro e tocado de um endereço local (blob),
+   * para dar para pular para qualquer ponto. Ele passa pelo volume do acompanhamento, e a
+   * velocidade muda o andamento sem mudar o tom. A gravação tem direito autoral: ela não vai
+   * para o repositório público, e o campo só existe nas versões servidas no computador.
+   */
+  let gravado = null;        // { som, inicio, endereco, ligado }
+  let pedidoGravado = null;
+
+  function carregarGravado() {
+    if (!vozAtual || !encaixeGravado || gravado || pedidoGravado) return;
+    const voz = vozAtual;
+    const encaixe = encaixeGravado;
+    pedidoGravado = fetch('musicas/' + encaixe.audio, { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then((dados) => {
+        if (vozAtual !== voz) return;
+        const endereco = URL.createObjectURL(dados);
+        const som = new Audio(endereco);
+        som.preload = 'auto';
+        som.preservesPitch = true;
+        som.webkitPreservesPitch = true;
+        som.playbackRate = velocidade;
+        gravado = { som, inicio: encaixe.audioInicio || 0, endereco, ligado: false };
+        // Com a duração conhecida, a música passa a ir até o fim da gravação.
+        som.addEventListener('loadedmetadata', () => { if (gravado && gravado.som === som) medirTempo(); });
+        if (tocando) seguirGravado(true);
+      })
+      .catch(() => {
+        // Sem o arquivo, a opção não serve: sai da tela e o acompanhamento volta ao que houver.
+        if (vozAtual !== voz) return;
+        encaixeGravado = null;
+        escolherAcompanhamento(comAcomp ? 'teclado' : 'nenhum');
+      })
+      .finally(() => { pedidoGravado = null; });
+  }
+
+  function descartarGravado() {
+    if (!gravado) return;
+    gravado.som.pause();
+    URL.revokeObjectURL(gravado.endereco);
+    gravado = null;
+  }
+
+  /* Liga o áudio ao volume do acompanhamento; precisa do contexto de som já criado. */
+  function ligarGravadoAoVolume() {
+    if (!gravado || gravado.ligado || !audio) return;
+    try {
+      audio.createMediaElementSource(gravado.som).connect(saidaAcomp);
+    } catch (erro) { /* sem ligação, o áudio toca no volume do próprio elemento */ }
+    gravado.ligado = true;
+  }
+
+  /* Mantém a gravação no ponto da tela, como seguirOriginal faz com a voz original. */
+  function seguirGravado(forcar) {
+    if (!gravado) return;
+    const som = gravado.som;
+    const ponto = tempo - gravado.inicio;
+    const dentro = ponto >= 0 && (!som.duration || ponto < som.duration);
+    if (!tocando || acompAtual !== 'gravado' || !dentro) {
+      if (!som.paused) som.pause();
+      return;
+    }
+    ligarGravadoAoVolume();
+    som.playbackRate = velocidade;
+    if (forcar || som.paused) som.currentTime = ponto;
+    if (som.paused) som.play().catch(() => {});
+  }
+
   /* Vibrato só em nota longa: começa do zero, depois de um tempo sustentando, e cresce devagar. */
   function vibrar(profundidade, agora, segundos) {
     profundidade.gain.cancelScheduledValues(agora);
@@ -745,6 +979,8 @@ window.Voz = (function () {
     const segundos = Math.max(0.08, (nota.fim - tempo) / velocidade);
     const frequencia = 440 * Math.pow(2, (nota.midi + 12 * oitava - 69) / 12);
     const v = vozDaGuia;
+    // Nota ligada continua a sílaba anterior, e com ela a vogal; só uma sílaba nova muda a boca.
+    const timbre = nota.ligada ? (v && v.suave ? v.timbre : null) : bocaDe(nota.silaba);
     // Legato: a voz ainda está soando e esta nota vem logo depois da anterior, na mesma frase.
     const emenda = v && v.suave && agora < v.fim + 0.25 && nota.ini !== undefined && nota.ini - v.fimDaNota < SUAVE.emendar;
     if (emenda) {
@@ -757,6 +993,7 @@ window.Voz = (function () {
         v.oscilador.frequency.setTargetAtTime(frequencia, agora, SUAVE.trocar);
         v.envelope.gain.setTargetAtTime(SUAVE.mordida, agora, 0.008);
         v.envelope.gain.setTargetAtTime(1, agora + 0.03, 0.02);
+        moldar(v, timbre, agora);
       }
       v.envelope.gain.setTargetAtTime(0.0001, agora + segundos, SUAVE.soltar);
       v.fim = agora + segundos;
@@ -780,11 +1017,11 @@ window.Voz = (function () {
     brilho.connect(envelope);
 
     const oscilador = audio.createOscillator();
-    oscilador.type = 'sawtooth';   // rica em harmônicos, para os filtros terem o que moldar
+    oscilador.setPeriodicWave(ondaDaGlote());   // a prega vocal, para os filtros terem o que moldar
     oscilador.frequency.value = frequencia;
     oscilador.detune.setValueAtTime(-SUAVE.deBaixo, agora);
     oscilador.detune.linearRampToValueAtTime(0, agora + SUAVE.ataque);
-    SUAVE.formantes.forEach(([f, q, peso]) => {
+    const camadasDaVoz = camadas(timbre).map(([f, q, peso]) => {
       const filtro = audio.createBiquadFilter();
       filtro.type = 'bandpass';
       filtro.frequency.value = f;
@@ -794,7 +1031,16 @@ window.Voz = (function () {
       oscilador.connect(filtro);
       filtro.connect(parte);
       parte.connect(brilho);
+      return { filtro: filtro, parte: parte };
     });
+    // "brr" não é vogal: os lábios abrem e fecham, e é o volume que pulsa. Fica sempre montado,
+    // com profundidade zero nas outras sílabas, para a troca no meio da frase ser só um número.
+    const trinado = audio.createOscillator();
+    trinado.frequency.value = SUAVE.trinadoHz;
+    const quantoTrina = audio.createGain();
+    quantoTrina.gain.value = timbre && timbre.trinado ? SUAVE.trinadoQuanto : 0;
+    trinado.connect(quantoTrina);
+    quantoTrina.connect(envelope.gain);
     // Vibrato: um oscilador lento mexe na afinação, com a profundidade crescendo aos poucos.
     const lento = audio.createOscillator();
     lento.frequency.value = SUAVE.vibratoHz;
@@ -804,8 +1050,9 @@ window.Voz = (function () {
     profundidade.connect(oscilador.detune);
     oscilador.start(agora);
     lento.start(agora);
+    trinado.start(agora);
     // Sem parada marcada: uma nota ligada pode esticar esta voz. Ela para ao ser trocada ou silenciada.
-    vozDaGuia = { envelope, oscilador, profundidade, fontes: [oscilador, lento], fim: agora + segundos, fimDaNota: nota.fim, suave: true };
+    vozDaGuia = { envelope, oscilador, profundidade, fontes: [oscilador, lento, trinado], camadas: camadasDaVoz, trinado: quantoTrina, timbre: timbre, fim: agora + segundos, fimDaNota: nota.fim, suave: true };
   }
 
   function tocarGuia(nota) {
@@ -865,19 +1112,34 @@ window.Voz = (function () {
   document.getElementById('voz-oitava-menos').addEventListener('click', () => definirOitava(oitava - 1));
   document.getElementById('voz-oitava-mais').addEventListener('click', () => definirOitava(oitava + 1));
 
-  /* Liga ou desliga o acompanhamento: sem ele, as notas somem e o piano se cala. */
+  /*
+   * Escolhe de onde vem o acompanhamento: o teclado (notas, com som de piano), a gravação
+   * sem o canto (um arquivo de áudio) ou nenhum. A gravação não tem notas para desenhar,
+   * então a faixa fica com um recado no lugar das barras.
+   */
   function escolherAcompanhamento(qual) {
-    acompLigado = qual === 'teclado';
-    opcoesAcomp.querySelectorAll('button').forEach((botao) => {
-      botao.setAttribute('aria-pressed', String(botao.dataset.acomp === qual));
+    acompAtual = qual;
+    acompLigado = qual === 'teclado' && comAcomp;
+    const noGravado = qual === 'gravado' && Boolean(encaixeGravado);
+    opcoesAcomp.querySelectorAll('button[data-acomp]').forEach((botao) => {
+      const nome = botao.dataset.acomp;
+      if (nome === 'teclado') botao.hidden = !comAcomp;
+      if (nome === 'gravado') botao.hidden = !encaixeGravado;
+      botao.setAttribute('aria-pressed', String(nome === qual));
     });
     camadaAcomp.hidden = !acompLigado;
     faixaAcomp.hidden = !acompLigado;
     vazioAcomp.hidden = acompLigado;
+    vazioAcomp.textContent = noGravado
+      ? 'Acompanhamento da própria gravação, sem o canto: não há notas a mostrar.'
+      : 'Sem acompanhamento: só a guia da voz toca.';
+    // Sem notas de teclado, o teclado em pé ao lado da faixa não tem o que acender.
+    corpo.classList.toggle('canto__corpo--acomp-gravado', noGravado || !comAcomp);
     if (!acompLigado && audio) {
       pianos.forEach((voz) => voz.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.03));
     }
     if (acompLigado && audio && comAcomp) prepararPiano();
+    if (noGravado) carregarGravado(); else seguirGravado(false);
     if (notas.length) desenhar(true);
   }
   opcoesAcomp.addEventListener('click', (e) => {
@@ -892,6 +1154,7 @@ window.Voz = (function () {
     if (ultimoInstante !== null) {
       tempo += velocidade * Math.min(100, instante - ultimoInstante) / 1000;
       if (original) { acertarPeloOriginal(); seguirOriginal(false); }
+      if (gravado) seguirGravado(false);
       if (tempo >= duracao) {
         tempo = duracao;
         desenhar();
@@ -912,6 +1175,7 @@ window.Voz = (function () {
     tocando = true;
     ultimoInstante = null;
     seguirOriginal(true);
+    seguirGravado(true);
     quadro = requestAnimationFrame(passo);
   }
 
@@ -920,6 +1184,7 @@ window.Voz = (function () {
     cancelAnimationFrame(quadro);
     silenciar();
     seguirOriginal(false);
+    seguirGravado(false);
   }
 
   /* ---------- Percorrer a música: barra de posição, roda do mouse e arrasto ---------- */
@@ -1261,6 +1526,7 @@ window.Voz = (function () {
     definirVelocidade: (valor) => {
       velocidade = valor;
       if (original) original.som.playbackRate = valor;
+      if (gravado) gravado.som.playbackRate = valor;
     },
     aoTerminar: null,
     get tocando() { return tocando; }
