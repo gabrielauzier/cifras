@@ -78,3 +78,12 @@ O dedo sugerido segue o modelo ergonômico de Parncutt e colegas (1997), com ext
 - O som de piano vem do banco FluidR3_GM, na versão convertida pelo projeto [MIDI.js Soundfonts](https://github.com/gleitz/midi-js-soundfonts), de Benjamin Gleitzman. Os sons são distribuídos sob a licença [Creative Commons Attribution 3.0](https://creativecommons.org/licenses/by/3.0/us/).
 - Os arranjos de violão seguem as videoaulas do Cifra Club.
 - As notas de teclado de All of Me foram extraídas do tutorial do canal PHianonize.
+
+## Voz original
+
+Na tela de voz, o seletor "Guia" escolhe o som que acompanha a melodia: sintetizado, guia suave ou
+a voz original da gravação. A voz original também é protegida por direito autoral, então o áudio não
+fica neste repositório e a opção não aparece no site publicado. Ela aparece quando o arquivo de voz
+da música diz onde está o áudio (`audio: "<id>-voz.m4a"` e, se preciso, `audioInicio`, o instante da
+melodia em que o áudio começa) e o arquivo está ao lado dele, como nas versões com letra servidas no
+computador.

@@ -405,6 +405,7 @@ window.Voz = (function () {
     historico = [];
     // Alterações feitas no modo de edição e ainda não gravadas no arquivo ficam no navegador.
     notas = lerNotas(lerRascunho() || voz.notas);
+    prepararTipos(voz);
     montarAcompanhamento(voz, teclado);   // primeiro os dados: a grade desenha o acompanhamento no fundo
     construirVoz();
     escolherAcompanhamento('teclado');
@@ -443,7 +444,8 @@ window.Voz = (function () {
     const desloc = 'translateX(' + (-tempo * PX_POR_SEGUNDO) + 'px)';
     camada.style.transform = desloc;
     camadaLetra.style.transform = desloc;
-    acesas = marcar(notas, acesas, tudo, tocarGuia);
+    // Com a voz original, quem canta é a gravação: a guia só soa ao clicar numa nota ou linha.
+    acesas = marcar(notas, acesas, tudo, (nota) => { if (!comOriginal()) tocarGuia(nota); });
     // A sílaba fica acesa enquanto qualquer nota do grupo soa, e também na passagem entre elas.
     const agora = new Set([...acesas].map((i) => notas[i].dona));
     pontes.forEach((ponte) => {
@@ -490,6 +492,7 @@ window.Voz = (function () {
     tocando = false;
     desenhar(true);
     tocando = estava;
+    seguirOriginal(true);
   }
 
   /* ---------- Som: a guia da voz (sintetizada) e o acompanhamento (piano gravado) ---------- */
@@ -610,13 +613,123 @@ window.Voz = (function () {
     vibratoMinimo: 0.8,   // notas mais curtas que isto não têm vibrato
     formantes: [[650, 6, 1], [1080, 9, 0.5], [2650, 10, 0.18]]   // frequência, estreiteza e peso
   };
-  const botaoSuave = document.getElementById('voz-guia-suave');
-  let guiaSuave = botaoSuave.getAttribute('aria-pressed') === 'true';
-  botaoSuave.addEventListener('click', () => {
-    guiaSuave = !guiaSuave;
-    botaoSuave.setAttribute('aria-pressed', String(guiaSuave));
-    silenciar();
+  /*
+   * Tipo da guia: "sintetizado" (som simples), "suave" (o experimento acima) ou "original",
+   * a voz da gravação de onde a melodia foi tirada. A voz original só existe quando o arquivo
+   * da música diz onde está o áudio ("audio"), o que acontece só nas versões com letra,
+   * servidas no computador: a gravação tem direito autoral e não vai para o site publicado.
+   */
+  const seletorGuia = document.getElementById('voz-guia-tipo');
+  const GUARDADO = 'cifras:voz-guia';
+  let tipoGuia = seletorGuia.value;
+  try { tipoGuia = localStorage.getItem(GUARDADO) || tipoGuia; } catch (erro) { /* sem armazenamento */ }
+  const opcaoOriginal = document.createElement('option');
+  opcaoOriginal.value = 'original';
+  opcaoOriginal.textContent = 'Voz original';
+  seletorGuia.addEventListener('change', () => {
+    const estava = tocando;
+    if (estava) pausar();
+    tipoGuia = seletorGuia.value;
+    try { localStorage.setItem(GUARDADO, tipoGuia); } catch (erro) { /* sem armazenamento */ }
+    if (tipoGuia === 'original') carregarOriginal();
+    if (estava) tocar();
   });
+
+  /* Mostra a opção "Voz original" só quando a música tem o áudio, e escolhe o tipo guardado. */
+  function prepararTipos(voz) {
+    descartarOriginal();
+    if (voz.audio) seletorGuia.appendChild(opcaoOriginal);
+    else opcaoOriginal.remove();
+    const valido = [...seletorGuia.options].some((o) => o.value === tipoGuia);
+    seletorGuia.value = valido ? tipoGuia : 'suave';
+    if (seletorGuia.value === 'original') carregarOriginal();
+  }
+  const comOriginal = () => seletorGuia.value === 'original' && Boolean(original);
+
+  /*
+   * ---------- Voz original ----------
+   * O áudio é baixado inteiro e tocado de um endereço local (blob): assim dá para pular para
+   * qualquer ponto mesmo no servidor simples, que não entrega pedaços do arquivo. Ele passa pelo
+   * mesmo volume da guia, e a velocidade muda o andamento sem mudar o tom.
+   * "audioInicio" (opcional) é o instante da melodia em que o áudio começa; o padrão é 0.
+   */
+  let original = null;   // { som: <audio>, inicio, endereco }
+  let pedidoOriginal = null;
+
+  function carregarOriginal() {
+    if (!vozAtual || !vozAtual.audio || original || pedidoOriginal) return;
+    const voz = vozAtual;
+    pedidoOriginal = fetch('musicas/' + voz.audio, { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then((dados) => {
+        if (vozAtual !== voz) return;
+        const endereco = URL.createObjectURL(dados);
+        const som = new Audio(endereco);
+        som.preload = 'auto';
+        som.preservesPitch = true;
+        som.webkitPreservesPitch = true;
+        som.playbackRate = velocidade;
+        original = { som, inicio: voz.audioInicio || 0, endereco, ligado: false };
+        if (tocando) seguirOriginal(true);
+      })
+      .catch(() => {
+        // Sem o áudio, a opção não serve: volta para a guia suave.
+        if (vozAtual !== voz) return;
+        opcaoOriginal.remove();
+        if (seletorGuia.value !== 'suave') { seletorGuia.value = 'suave'; }
+      })
+      .finally(() => {
+        pedidoOriginal = null;
+        // Trocou de música durante o download: busca o áudio da música nova.
+        if (vozAtual !== voz && seletorGuia.value === 'original') carregarOriginal();
+      });
+  }
+
+  function descartarOriginal() {
+    if (!original) return;
+    original.som.pause();
+    URL.revokeObjectURL(original.endereco);
+    original = null;
+  }
+
+  /* Liga o áudio ao volume da guia; precisa do contexto de som já criado. */
+  function ligarOriginalAoVolume() {
+    if (!original || original.ligado || !audio) return;
+    try {
+      audio.createMediaElementSource(original.som).connect(saida);
+    } catch (erro) { /* sem ligação, o áudio toca no volume do próprio elemento */ }
+    original.ligado = true;
+  }
+
+  /*
+   * Mantém o áudio no ponto da tela. Com "forcar", reposiciona; senão, só começa ou para o
+   * áudio quando a música entra ou sai do trecho em que ele existe.
+   */
+  function seguirOriginal(forcar) {
+    if (!original) return;
+    const som = original.som;
+    const ponto = tempo - original.inicio;
+    const dentro = ponto >= 0 && (!som.duration || ponto < som.duration);
+    if (!tocando || !comOriginal() || !dentro) {
+      if (!som.paused) som.pause();
+      return;
+    }
+    ligarOriginalAoVolume();
+    som.playbackRate = velocidade;
+    if (forcar || som.paused) som.currentTime = ponto;
+    if (som.paused) som.play().catch(() => {});
+  }
+
+  /*
+   * Com a voz original tocando, o relógio da tela segue o áudio. A correção é gradual, para a
+   * rolagem não dar trancos quando o navegador atualiza a posição do áudio aos saltos.
+   */
+  function acertarPeloOriginal() {
+    if (!comOriginal() || original.som.paused || original.som.seeking) return;
+    const erro = original.som.currentTime + original.inicio - tempo;
+    if (Math.abs(erro) > 0.25) tempo += erro;
+    else tempo += erro * 0.1;
+  }
 
   /* Vibrato só em nota longa: começa do zero, depois de um tempo sustentando, e cresce devagar. */
   function vibrar(profundidade, agora, segundos) {
@@ -697,7 +810,7 @@ window.Voz = (function () {
 
   function tocarGuia(nota) {
     if (!audio) return;
-    if (guiaSuave) { tocarGuiaSuave(nota); return; }
+    if (seletorGuia.value === 'suave') { tocarGuiaSuave(nota); return; }
     if (vozDaGuia) {
       vozDaGuia.envelope.gain.cancelScheduledValues(audio.currentTime);
       vozDaGuia.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.02);
@@ -778,6 +891,7 @@ window.Voz = (function () {
     if (!tocando) return;
     if (ultimoInstante !== null) {
       tempo += velocidade * Math.min(100, instante - ultimoInstante) / 1000;
+      if (original) { acertarPeloOriginal(); seguirOriginal(false); }
       if (tempo >= duracao) {
         tempo = duracao;
         desenhar();
@@ -797,6 +911,7 @@ window.Voz = (function () {
     ligarAudio();
     tocando = true;
     ultimoInstante = null;
+    seguirOriginal(true);
     quadro = requestAnimationFrame(passo);
   }
 
@@ -804,6 +919,7 @@ window.Voz = (function () {
     tocando = false;
     cancelAnimationFrame(quadro);
     silenciar();
+    seguirOriginal(false);
   }
 
   /* ---------- Percorrer a música: barra de posição, roda do mouse e arrasto ---------- */
@@ -1142,7 +1258,10 @@ window.Voz = (function () {
     montar,
     tocar,
     pausar,
-    definirVelocidade: (valor) => { velocidade = valor; },
+    definirVelocidade: (valor) => {
+      velocidade = valor;
+      if (original) original.som.playbackRate = valor;
+    },
     aoTerminar: null,
     get tocando() { return tocando; }
   };
