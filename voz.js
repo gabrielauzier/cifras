@@ -623,8 +623,155 @@ window.Voz = (function () {
     vibratoDepois: 0.45,  // o vibrato só começa depois de sustentar este tempo
     vibratoCresce: 0.6,   // e leva este tempo para chegar à profundidade toda
     vibratoMinimo: 0.8,   // notas mais curtas que isto não têm vibrato
+    trinadoHz: 25,        // "brr": quantas vezes por segundo os lábios abrem e fecham
+    trinadoQuanto: 0.35,  // e quanto isso faz o volume pulsar
     formantes: [[650, 6, 1], [1080, 9, 0.5], [2650, 10, 0.18]]   // frequência, estreiteza e peso
   };
+  /*
+   * A fonte. Uma onda dente de serra é o atalho: tem os harmônicos caindo a -6 dB por oitava,
+   * como uma voz, mas com uma quina infinitamente afiada, e é daí que vem o som de apito.
+   * A prega vocal não faz uma quina: abre devagar, fecha depressa e fica fechada um tempo. O que
+   * chega aos lábios é a derivada desse fluxo, porque a irradiação na boca deriva o sinal, e essa
+   * derivada tem um mergulho só, no instante em que a prega fecha.
+   *
+   * Modelo de Rosenberg B. A derivada é calculada uma vez, virada em harmônicos e guardada como
+   * onda do oscilador. [?] Os dois números são os típicos da literatura, para ajustar de ouvido.
+   */
+  const GLOTE = {
+    abrir: 0.4,        // quanto do período a prega passa abrindo
+    fechar: 0.16,      // e fechando; no resto do período ela fica fechada
+    harmonicos: 48     // quantos harmônicos descrevem o pulso
+  };
+  let ondaGlotica = null;
+
+  /* Os harmônicos da derivada do pulso glótico. Um contexto de áudio só, então calcula uma vez. */
+  function ondaDaGlote() {
+    if (ondaGlotica) return ondaGlotica;
+    const { abrir, fechar, harmonicos } = GLOTE;
+    const N = 2048;
+    const pulso = new Float32Array(N);
+    for (let k = 0; k < N; k++) {
+      const t = k / N;
+      // Abrindo: meia senoide subindo. Fechando: o mergulho, que termina na quina do fechamento.
+      if (t < abrir) pulso[k] = (Math.PI / (2 * abrir)) * Math.sin(Math.PI * t / abrir);
+      else if (t < abrir + fechar) pulso[k] = -(Math.PI / (2 * fechar)) * Math.sin(Math.PI * (t - abrir) / (2 * fechar));
+    }
+    const real = new Float32Array(harmonicos + 1);
+    const imag = new Float32Array(harmonicos + 1);
+    for (let n = 1; n <= harmonicos; n++) {
+      let a = 0, b = 0;
+      for (let k = 0; k < N; k++) {
+        const angulo = 2 * Math.PI * n * k / N;
+        a += pulso[k] * Math.cos(angulo);
+        b += pulso[k] * Math.sin(angulo);
+      }
+      real[n] = 2 * a / N;
+      imag[n] = 2 * b / N;
+    }
+    ondaGlotica = audio.createPeriodicWave(real, imag);
+    return ondaGlotica;
+  }
+
+  /*
+   * As vogais do português. Numa síntese de formantes, trocar de vogal é mover os filtros: é só
+   * isso que separa um "ó" de um "ê". Quem diz qual vogal é são F1 e F2; F3 quase não entra.
+   *
+   * F1 e F2 em hertz: medianas de 40 homens na tarefa de vogal sustentada, que é o que uma guia
+   * de canto faz, de Viegas, Viegas, Guimarães, Souza, Luiz, Simões-Zenari e Nemr, Rev. CEFAC
+   * 21(6), 2019, de acesso aberto: https://doi.org/10.1590/1982-0216/201921612819
+   * F3 vem de Leme, Marcelino e Prado, CoDAS 28(5), 2016, que o mede e o anterior não:
+   * https://doi.org/10.1590/2317-1782/20162015104
+   *
+   * A primeira versão desta tabela tirava F1 e F2 do CoDAS também, e o "ó" saía com som de "é".
+   * Os dois estudos concordam nas vogais anteriores (o /i/ bate em 276 Hz nos dois), mas o CoDAS
+   * põe as posteriores com F2 alto demais — 1667 Hz no /ɔ/, contra 969 aqui —, e é F2 baixo que
+   * faz uma vogal soar posterior. A margem de tolerância que o próprio CoDAS publica para essas
+   * três é de 650 a 866 Hz, contra 222 nas anteriores: o estudo avisa que ali não dá pé.
+   * [?] Provavelmente o LPC de oito coeficientes a 11 kHz não separa F1 de F2 quando as duas
+   * estão juntas, que é justamente o caso das posteriores.
+   *
+   * A estreiteza e o peso de cada filtro não vêm de estudo nenhum: são os de SUAVE.formantes,
+   * ajustados de ouvido.
+   */
+  const VOGAIS = {
+    a: [753, 1346, 3053],
+    'é': [540, 1973, 2873],
+    'ê': [346, 2189, 3081],
+    i: [276, 2239, 3251],
+    'ó': [544, 969, 3338],
+    'ô': [394, 813, 3208],
+    u: [343, 797, 3235]
+  };
+  const PADRAO = SUAVE.formantes.map(([f]) => f);          // o timbre de quem não tem sílaba
+  const MOLDE = SUAVE.formantes.map(([, q, peso]) => [q, peso]);
+  /*
+   * [?] A ressonância do nariz não é medida: o estudo acima cobre só as sete vogais orais.
+   * Estes dois números são um ponto de partida para ajustar de ouvido, não um dado.
+   */
+  const NASAL = [270, 4];   // frequência e estreiteza da ressonância grave do nariz
+
+  /* Cada letra: a vogal que ela vale e se ela já vem nasal. */
+  const LETRAS = {
+    a: ['a', false], 'á': ['a', false], 'à': ['a', false], 'â': ['a', false], 'ã': ['a', true],
+    e: ['ê', false], 'é': ['é', false], 'ê': ['ê', false],
+    i: ['i', false], 'í': ['i', false], y: ['i', false],
+    o: ['ô', false], 'ó': ['ó', false], 'ô': ['ô', false], 'õ': ['ô', true],
+    u: ['u', false], 'ú': ['u', false]
+  };
+
+  /*
+   * O que a sílaba pede da boca. Fica com a última vogal da sílaba, que nestes exercícios é
+   * a única e nas músicas é a tônica da maioria das sílabas de uma nota só.
+   */
+  function bocaDe(silaba) {
+    const s = (silaba || '').toLowerCase().trim();
+    if (!s) return null;                             // sem sílaba: o timbre de antes
+    if (/^b?r+$/.test(s)) return { trinado: true };  // "brr": vibração de lábio
+    const letras = s.split('');
+    let vogal = null, nasal = false;
+    letras.forEach((letra, i) => {
+      const par = LETRAS[letra];
+      if (!par) return;
+      vogal = par[0];
+      nasal = par[1];
+      // Vogal seguida de M ou N que não abre outra sílaba: a vogal é nasal ("nem", mas não "nenê").
+      if ((letras[i + 1] === 'm' || letras[i + 1] === 'n') && !LETRAS[letras[i + 2]]) nasal = true;
+    });
+    if (!vogal) return /^[mn]+$/.test(s) ? { murmurio: true } : null;   // "mmm": só o nariz
+    return { freq: VOGAIS[vogal], nasal: nasal };
+  }
+
+  /*
+   * As quatro camadas do filtro — F1, F2, F3 e o nariz —, cada uma com frequência, estreiteza
+   * e peso. Peso 0 desliga a camada, e são sempre quatro para que trocar de vogal no meio de
+   * uma frase seja mover filtros que já existem, em vez de refazer a voz.
+   */
+  function camadas(timbre) {
+    const t = timbre || {};
+    const freq = t.freq || PADRAO;
+    // Nasalizar não é trocar a vogal: é abrir o nariz em paralelo à boca, o que acrescenta uma
+    // ressonância grave e abafa o primeiro formante. No murmúrio a boca fecha e sobra só o nariz.
+    const nariz = t.murmurio ? 1.1 : t.nasal ? 0.55 : 0;
+    const boca = t.murmurio ? 0 : 1;
+    return [
+      [freq[0], MOLDE[0][0], MOLDE[0][1] * boca * (t.nasal ? 0.6 : 1)],
+      [freq[1], MOLDE[1][0], MOLDE[1][1] * boca],
+      [freq[2], MOLDE[2][0], MOLDE[2][1] * boca],
+      [NASAL[0], NASAL[1], nariz]
+    ];
+  }
+
+  /* Troca a vogal sem recomeçar a nota: move os filtros, que é o que a boca faz. */
+  function moldar(v, timbre, agora) {
+    if (!v.camadas) return;
+    camadas(timbre).forEach(([f, q, peso], i) => {
+      v.camadas[i].filtro.frequency.setTargetAtTime(f, agora, 0.02);
+      v.camadas[i].filtro.Q.setTargetAtTime(q, agora, 0.02);
+      v.camadas[i].parte.gain.setTargetAtTime(peso * 2.2, agora, 0.02);
+    });
+    if (v.trinado) v.trinado.gain.setTargetAtTime(timbre && timbre.trinado ? SUAVE.trinadoQuanto : 0, agora, 0.02);
+    v.timbre = timbre;
+  }
   /*
    * Tipo da guia: "sintetizado" (som simples), "suave" (o experimento acima) ou "original",
    * a voz da gravação de onde a melodia foi tirada. A voz original só existe quando o arquivo
@@ -832,6 +979,8 @@ window.Voz = (function () {
     const segundos = Math.max(0.08, (nota.fim - tempo) / velocidade);
     const frequencia = 440 * Math.pow(2, (nota.midi + 12 * oitava - 69) / 12);
     const v = vozDaGuia;
+    // Nota ligada continua a sílaba anterior, e com ela a vogal; só uma sílaba nova muda a boca.
+    const timbre = nota.ligada ? (v && v.suave ? v.timbre : null) : bocaDe(nota.silaba);
     // Legato: a voz ainda está soando e esta nota vem logo depois da anterior, na mesma frase.
     const emenda = v && v.suave && agora < v.fim + 0.25 && nota.ini !== undefined && nota.ini - v.fimDaNota < SUAVE.emendar;
     if (emenda) {
@@ -844,6 +993,7 @@ window.Voz = (function () {
         v.oscilador.frequency.setTargetAtTime(frequencia, agora, SUAVE.trocar);
         v.envelope.gain.setTargetAtTime(SUAVE.mordida, agora, 0.008);
         v.envelope.gain.setTargetAtTime(1, agora + 0.03, 0.02);
+        moldar(v, timbre, agora);
       }
       v.envelope.gain.setTargetAtTime(0.0001, agora + segundos, SUAVE.soltar);
       v.fim = agora + segundos;
@@ -867,11 +1017,11 @@ window.Voz = (function () {
     brilho.connect(envelope);
 
     const oscilador = audio.createOscillator();
-    oscilador.type = 'sawtooth';   // rica em harmônicos, para os filtros terem o que moldar
+    oscilador.setPeriodicWave(ondaDaGlote());   // a prega vocal, para os filtros terem o que moldar
     oscilador.frequency.value = frequencia;
     oscilador.detune.setValueAtTime(-SUAVE.deBaixo, agora);
     oscilador.detune.linearRampToValueAtTime(0, agora + SUAVE.ataque);
-    SUAVE.formantes.forEach(([f, q, peso]) => {
+    const camadasDaVoz = camadas(timbre).map(([f, q, peso]) => {
       const filtro = audio.createBiquadFilter();
       filtro.type = 'bandpass';
       filtro.frequency.value = f;
@@ -881,7 +1031,16 @@ window.Voz = (function () {
       oscilador.connect(filtro);
       filtro.connect(parte);
       parte.connect(brilho);
+      return { filtro: filtro, parte: parte };
     });
+    // "brr" não é vogal: os lábios abrem e fecham, e é o volume que pulsa. Fica sempre montado,
+    // com profundidade zero nas outras sílabas, para a troca no meio da frase ser só um número.
+    const trinado = audio.createOscillator();
+    trinado.frequency.value = SUAVE.trinadoHz;
+    const quantoTrina = audio.createGain();
+    quantoTrina.gain.value = timbre && timbre.trinado ? SUAVE.trinadoQuanto : 0;
+    trinado.connect(quantoTrina);
+    quantoTrina.connect(envelope.gain);
     // Vibrato: um oscilador lento mexe na afinação, com a profundidade crescendo aos poucos.
     const lento = audio.createOscillator();
     lento.frequency.value = SUAVE.vibratoHz;
@@ -891,8 +1050,9 @@ window.Voz = (function () {
     profundidade.connect(oscilador.detune);
     oscilador.start(agora);
     lento.start(agora);
+    trinado.start(agora);
     // Sem parada marcada: uma nota ligada pode esticar esta voz. Ela para ao ser trocada ou silenciada.
-    vozDaGuia = { envelope, oscilador, profundidade, fontes: [oscilador, lento], fim: agora + segundos, fimDaNota: nota.fim, suave: true };
+    vozDaGuia = { envelope, oscilador, profundidade, fontes: [oscilador, lento, trinado], camadas: camadasDaVoz, trinado: quantoTrina, timbre: timbre, fim: agora + segundos, fimDaNota: nota.fim, suave: true };
   }
 
   function tocarGuia(nota) {
