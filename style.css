@@ -456,6 +456,22 @@ input:focus-visible,
 
 .alternar[aria-pressed="true"] { border-color: var(--destaque); color: var(--destaque); }
 
+/* Tipo da guia na tela de voz: mesmo desenho do alternador, com a lista do navegador */
+.seletor-guia { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--texto-fraco); }
+.seletor-guia select {
+  min-height: 36px;
+  padding: 0 10px;
+  border: 1px solid var(--linha-forte);
+  border-radius: 8px;
+  background: var(--painel-alto);
+  color: var(--texto);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.seletor-guia select:focus-visible { outline: 2px solid var(--destaque); outline-offset: 2px; }
+
 .palco__legenda { display: flex; gap: 16px; }
 .palco__legenda span { display: flex; align-items: center; gap: 6px; }
 .amostra { width: 12px; height: 12px; border-radius: 3px; }
@@ -1397,6 +1413,7 @@ input:focus-visible,
   .maos, .palco--dedos .maos { display: none; }
   .palco__posicao input { min-width: 60px; }
   .alternar { min-height: 32px; padding: 0 10px; }
+  .seletor-guia select { min-height: 32px; padding: 0 6px; }
   .som__mudo, .controle--embutido button { width: 38px; height: 38px; }
 }
 

@@ -29,7 +29,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="style.css?v=e96972ae">
+  <link rel="stylesheet" href="style.css?v=05503be8">
 </head>
 <body>
   <div class="app">
@@ -182,8 +182,14 @@
           </button>
           <input type="range" id="voz-volume" aria-label="Volume da guia" min="0" max="100" step="1" value="70">
         </div>
-        <!-- Experimento: guia com legato, vibrato e timbre de vogal; desligada, volta ao som simples -->
-        <button type="button" class="alternar" id="voz-guia-suave" aria-pressed="true">Guia suave</button>
+        <!-- Tipo da guia: som sintetizado simples, guia suave (legato, vibrato e timbre de vogal)
+             ou a voz original da gravação, que só aparece quando a música traz o áudio (versão local) -->
+        <label class="seletor-guia">Guia
+          <select id="voz-guia-tipo">
+            <option value="sintetizado">Sintetizado</option>
+            <option value="suave" selected>Guia suave</option>
+          </select>
+        </label>
         <button type="button" class="alternar" id="voz-editar" aria-pressed="false">Editar</button>
         <div class="palco__legenda canto__legenda">
           <span><i class="amostra-voz" aria-hidden="true"></i>a cantar</span>
@@ -312,7 +318,7 @@
   <!-- Repertório: cada arquivo acrescenta uma música a window.MUSICAS -->
   <script src="musicas/ressuscita-me.js?v=0f40bc01"></script>
   <script src="musicas/all-of-me.js?v=136a4049"></script>
-  <script src="musicas/here-without-you.js?v=adec7200"></script>
+  <script src="musicas/here-without-you.js?v=41bb4415"></script>
   <!-- Versões para teclado: cada arquivo acrescenta uma música a window.TECLADOS -->
   <script src="musicas/all-of-me-teclado.js?v=a5ef5fe2"></script>
   <script src="musicas/ressuscita-me-teclado.js?v=8e56ad92"></script>
@@ -324,7 +330,7 @@
   <!-- Versões para voz: cada arquivo acrescenta uma melodia a window.VOZES -->
   <script src="musicas/ressuscita-me-voz.js?v=dd22c75e"></script>
   <script src="musicas/all-of-me-voz.js?v=9edea8d8"></script>
-  <script src="voz.js?v=3b2b8599"></script>
+  <script src="voz.js?v=26901510"></script>
   <script src="app.js?v=d7511806"></script>
 </body>
 </html>
