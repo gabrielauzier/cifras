@@ -3,9 +3,13 @@
  * sua altura, e devem ser cantadas quando tocam a linha de leitura. Uma guia
  * sintetizada toca a melodia para servir de referência.
  *
- * Quando a música tem versão de teclado e a voz diz como as duas se encaixam
- * ("acompanhamento" nos dados), o teclado aparece embaixo, na mesma linha de
- * leitura, e toca junto com som de piano.
+ * O acompanhamento vem de um de dois lugares, escolhidos no seletor "Acompanhamento":
+ * - a versão de teclado da mesma música, quando a voz diz como as duas se encaixam
+ *   ("acompanhamento.teclado"): o teclado aparece embaixo, na mesma linha de leitura,
+ *   e toca com som de piano;
+ * - a própria gravação de onde a melodia saiu, sem o canto ("acompanhamento.gravado"):
+ *   um arquivo de áudio que toca junto. Como é a mesma execução, ele já nasce no tempo
+ *   certo, sem encaixe a medir, e por isso não tem notas para desenhar.
  */
 window.Voz = (function () {
   'use strict';
@@ -48,8 +52,10 @@ window.Voz = (function () {
   let linhaEscolhida = null; // altura (MIDI) da linha destacada pelo clique no nome da nota
   let faixasDaVoz = [];      // as faixas de fundo, na mesma ordem dos nomes
   let acomp = [];        // acompanhamento: { ini, fim, midi, mao, el }
-  let comAcomp = false;  // a música tem acompanhamento?
+  let comAcomp = false;  // a música tem acompanhamento de teclado?
   let acompLigado = true;
+  let encaixeGravado = null;  // o que o arquivo da música diz: { audio, audioInicio }
+  let acompAtual = 'teclado';
   let comeco = 0;        // o acompanhamento pode começar antes da voz (tempo negativo)
   let duracao = 0;
   let maisAguda = 0;
@@ -91,10 +97,13 @@ window.Voz = (function () {
   /* Lê o acompanhamento: as notas do teclado no tempo e no tom da voz. O desenho vem depois. */
   function montarAcompanhamento(voz, teclado) {
     const encaixe = voz.acompanhamento && voz.acompanhamento.teclado;
+    descartarGravado();
+    encaixeGravado = (voz.acompanhamento && voz.acompanhamento.gravado) || null;
     acomp = [];
     compassosDoAcomp = [];
     comAcomp = Boolean(encaixe && teclado && window.Notacao);
-    corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp);
+    // A barra do acompanhamento some só quando não há nem teclado nem gravação.
+    corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp && !encaixeGravado);
     if (!comAcomp) return;
 
     const transpor = encaixe.transpor || 0;
@@ -391,7 +400,9 @@ window.Voz = (function () {
   function medirTempo() {
     const todas = notas.concat(acomp);
     comeco = comAcomp ? Math.min(0, Math.min(...acomp.map((n) => n.ini)) - 1.5) : 0;
-    duracao = todas.length ? Math.max(...todas.map((n) => n.fim)) + 1.5 : 0;
+    // A gravação costuma ter uma cauda depois da última nota cantada: a música vai até lá.
+    const fimGravado = gravado && gravado.som.duration ? gravado.inicio + gravado.som.duration : 0;
+    duracao = Math.max(todas.length ? Math.max(...todas.map((n) => n.fim)) : 0, fimGravado) + 1.5;
     campoPosicao.min = String(Math.floor(comeco));
     campoPosicao.max = String(Math.ceil(duracao));
     tempoTotal.textContent = relogio(duracao - comeco);
@@ -408,7 +419,7 @@ window.Voz = (function () {
     prepararTipos(voz);
     montarAcompanhamento(voz, teclado);   // primeiro os dados: a grade desenha o acompanhamento no fundo
     construirVoz();
-    escolherAcompanhamento('teclado');
+    escolherAcompanhamento(encaixeGravado ? 'gravado' : comAcomp ? 'teclado' : 'nenhum');
     medirTempo();
     tempo = comeco;
     acesasAcomp = new Set();
@@ -493,6 +504,7 @@ window.Voz = (function () {
     desenhar(true);
     tocando = estava;
     seguirOriginal(true);
+    seguirGravado(true);
   }
 
   /* ---------- Som: a guia da voz (sintetizada) e o acompanhamento (piano gravado) ---------- */
@@ -731,6 +743,81 @@ window.Voz = (function () {
     else tempo += erro * 0.1;
   }
 
+
+  /*
+   * ---------- Acompanhamento gravado ----------
+   * Um lado do áudio da própria gravação: o instrumento, sem o canto. Como a melodia da voz
+   * saiu desse mesmo áudio, os dois já andam juntos, e não há encaixe a medir. "audioInicio"
+   * (opcional) é o instante da melodia em que o arquivo começa; o padrão é 0.
+   *
+   * Como a voz original, o arquivo é baixado inteiro e tocado de um endereço local (blob),
+   * para dar para pular para qualquer ponto. Ele passa pelo volume do acompanhamento, e a
+   * velocidade muda o andamento sem mudar o tom. A gravação tem direito autoral: ela não vai
+   * para o repositório público, e o campo só existe nas versões servidas no computador.
+   */
+  let gravado = null;        // { som, inicio, endereco, ligado }
+  let pedidoGravado = null;
+
+  function carregarGravado() {
+    if (!vozAtual || !encaixeGravado || gravado || pedidoGravado) return;
+    const voz = vozAtual;
+    const encaixe = encaixeGravado;
+    pedidoGravado = fetch('musicas/' + encaixe.audio, { cache: 'no-store' })
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.blob(); })
+      .then((dados) => {
+        if (vozAtual !== voz) return;
+        const endereco = URL.createObjectURL(dados);
+        const som = new Audio(endereco);
+        som.preload = 'auto';
+        som.preservesPitch = true;
+        som.webkitPreservesPitch = true;
+        som.playbackRate = velocidade;
+        gravado = { som, inicio: encaixe.audioInicio || 0, endereco, ligado: false };
+        // Com a duração conhecida, a música passa a ir até o fim da gravação.
+        som.addEventListener('loadedmetadata', () => { if (gravado && gravado.som === som) medirTempo(); });
+        if (tocando) seguirGravado(true);
+      })
+      .catch(() => {
+        // Sem o arquivo, a opção não serve: sai da tela e o acompanhamento volta ao que houver.
+        if (vozAtual !== voz) return;
+        encaixeGravado = null;
+        escolherAcompanhamento(comAcomp ? 'teclado' : 'nenhum');
+      })
+      .finally(() => { pedidoGravado = null; });
+  }
+
+  function descartarGravado() {
+    if (!gravado) return;
+    gravado.som.pause();
+    URL.revokeObjectURL(gravado.endereco);
+    gravado = null;
+  }
+
+  /* Liga o áudio ao volume do acompanhamento; precisa do contexto de som já criado. */
+  function ligarGravadoAoVolume() {
+    if (!gravado || gravado.ligado || !audio) return;
+    try {
+      audio.createMediaElementSource(gravado.som).connect(saidaAcomp);
+    } catch (erro) { /* sem ligação, o áudio toca no volume do próprio elemento */ }
+    gravado.ligado = true;
+  }
+
+  /* Mantém a gravação no ponto da tela, como seguirOriginal faz com a voz original. */
+  function seguirGravado(forcar) {
+    if (!gravado) return;
+    const som = gravado.som;
+    const ponto = tempo - gravado.inicio;
+    const dentro = ponto >= 0 && (!som.duration || ponto < som.duration);
+    if (!tocando || acompAtual !== 'gravado' || !dentro) {
+      if (!som.paused) som.pause();
+      return;
+    }
+    ligarGravadoAoVolume();
+    som.playbackRate = velocidade;
+    if (forcar || som.paused) som.currentTime = ponto;
+    if (som.paused) som.play().catch(() => {});
+  }
+
   /* Vibrato só em nota longa: começa do zero, depois de um tempo sustentando, e cresce devagar. */
   function vibrar(profundidade, agora, segundos) {
     profundidade.gain.cancelScheduledValues(agora);
@@ -865,19 +952,34 @@ window.Voz = (function () {
   document.getElementById('voz-oitava-menos').addEventListener('click', () => definirOitava(oitava - 1));
   document.getElementById('voz-oitava-mais').addEventListener('click', () => definirOitava(oitava + 1));
 
-  /* Liga ou desliga o acompanhamento: sem ele, as notas somem e o piano se cala. */
+  /*
+   * Escolhe de onde vem o acompanhamento: o teclado (notas, com som de piano), a gravação
+   * sem o canto (um arquivo de áudio) ou nenhum. A gravação não tem notas para desenhar,
+   * então a faixa fica com um recado no lugar das barras.
+   */
   function escolherAcompanhamento(qual) {
-    acompLigado = qual === 'teclado';
-    opcoesAcomp.querySelectorAll('button').forEach((botao) => {
-      botao.setAttribute('aria-pressed', String(botao.dataset.acomp === qual));
+    acompAtual = qual;
+    acompLigado = qual === 'teclado' && comAcomp;
+    const noGravado = qual === 'gravado' && Boolean(encaixeGravado);
+    opcoesAcomp.querySelectorAll('button[data-acomp]').forEach((botao) => {
+      const nome = botao.dataset.acomp;
+      if (nome === 'teclado') botao.hidden = !comAcomp;
+      if (nome === 'gravado') botao.hidden = !encaixeGravado;
+      botao.setAttribute('aria-pressed', String(nome === qual));
     });
     camadaAcomp.hidden = !acompLigado;
     faixaAcomp.hidden = !acompLigado;
     vazioAcomp.hidden = acompLigado;
+    vazioAcomp.textContent = noGravado
+      ? 'Acompanhamento da própria gravação, sem o canto: não há notas a mostrar.'
+      : 'Sem acompanhamento: só a guia da voz toca.';
+    // Sem notas de teclado, o teclado em pé ao lado da faixa não tem o que acender.
+    corpo.classList.toggle('canto__corpo--acomp-gravado', noGravado || !comAcomp);
     if (!acompLigado && audio) {
       pianos.forEach((voz) => voz.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.03));
     }
     if (acompLigado && audio && comAcomp) prepararPiano();
+    if (noGravado) carregarGravado(); else seguirGravado(false);
     if (notas.length) desenhar(true);
   }
   opcoesAcomp.addEventListener('click', (e) => {
@@ -892,6 +994,7 @@ window.Voz = (function () {
     if (ultimoInstante !== null) {
       tempo += velocidade * Math.min(100, instante - ultimoInstante) / 1000;
       if (original) { acertarPeloOriginal(); seguirOriginal(false); }
+      if (gravado) seguirGravado(false);
       if (tempo >= duracao) {
         tempo = duracao;
         desenhar();
@@ -912,6 +1015,7 @@ window.Voz = (function () {
     tocando = true;
     ultimoInstante = null;
     seguirOriginal(true);
+    seguirGravado(true);
     quadro = requestAnimationFrame(passo);
   }
 
@@ -920,6 +1024,7 @@ window.Voz = (function () {
     cancelAnimationFrame(quadro);
     silenciar();
     seguirOriginal(false);
+    seguirGravado(false);
   }
 
   /* ---------- Percorrer a música: barra de posição, roda do mouse e arrasto ---------- */
@@ -1261,6 +1366,7 @@ window.Voz = (function () {
     definirVelocidade: (valor) => {
       velocidade = valor;
       if (original) original.som.playbackRate = valor;
+      if (gravado) gravado.som.playbackRate = valor;
     },
     aoTerminar: null,
     get tocando() { return tocando; }
