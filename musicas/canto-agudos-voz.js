@@ -35,6 +35,12 @@
   titulo: 'Aquecimento 1 — arpejo',
   artista: 'Raphael Begosso',
   tom: 'Sol2 subindo até Sib3 e voltando a Fá#2',
+  // Render do OpenUtau (voz Umidaji, fonemizador DIFFS PT), feito a partir de
+  // projects/cifra-horizontal/spike-voz-cantada/aquecimento-1.mid do second-brain.
+  // O arquivo fica só aqui na máquina: a licença da voz não permite redistribuí-la.
+  // Sem ele, a opção simplesmente não aparece e a guia suave continua valendo.
+  audio: 'canto-aquecimento-1-voz.wav',
+  audioRotulo: 'Voz cantada',
   // O compasso 1 do teclado começa em 0 s; um passo dele é um tempo, 0.365854 s a 164 bpm.
   acompanhamento: { teclado: { inicio: 0, passo: 0.365854, transpor: 0 } },
   notas: [

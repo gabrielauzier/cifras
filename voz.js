@@ -774,9 +774,15 @@ window.Voz = (function () {
   }
   /*
    * Tipo da guia: "sintetizado" (som simples), "suave" (o experimento acima) ou "original",
-   * a voz da gravação de onde a melodia foi tirada. A voz original só existe quando o arquivo
-   * da música diz onde está o áudio ("audio"), o que acontece só nas versões com letra,
-   * servidas no computador: a gravação tem direito autoral e não vai para o site publicado.
+   * uma voz de verdade em vez de uma guia calculada. Ela só existe quando o arquivo da música
+   * diz onde está o áudio ("audio"), e o áudio fica sempre fora do repositório: o .gitignore
+   * exclui musicas/*.wav, *.mp3 e *.m4a, então nada disso vai para o site publicado.
+   *
+   * São dois casos, e o motivo de ficarem de fora é diferente em cada um:
+   *   - nas músicas, é a gravação original, que tem direito autoral;
+   *   - nos exercícios, é um render de voz sintetizada (OpenUtau), cuja licença não permite
+   *     redistribuir a voz.
+   * Por isso "audioRotulo" existe: chamar de "Voz original" um render seria mentira.
    */
   const seletorGuia = document.getElementById('voz-guia-tipo');
   const GUARDADO = 'cifras:voz-guia';
@@ -784,7 +790,6 @@ window.Voz = (function () {
   try { tipoGuia = localStorage.getItem(GUARDADO) || tipoGuia; } catch (erro) { /* sem armazenamento */ }
   const opcaoOriginal = document.createElement('option');
   opcaoOriginal.value = 'original';
-  opcaoOriginal.textContent = 'Voz original';
   seletorGuia.addEventListener('change', () => {
     const estava = tocando;
     if (estava) pausar();
@@ -794,9 +799,10 @@ window.Voz = (function () {
     if (estava) tocar();
   });
 
-  /* Mostra a opção "Voz original" só quando a música tem o áudio, e escolhe o tipo guardado. */
+  /* Mostra a opção da voz gravada só quando a música tem o áudio, e escolhe o tipo guardado. */
   function prepararTipos(voz) {
     descartarOriginal();
+    opcaoOriginal.textContent = voz.audioRotulo || 'Voz original';
     if (voz.audio) seletorGuia.appendChild(opcaoOriginal);
     else opcaoOriginal.remove();
     const valido = [...seletorGuia.options].some((o) => o.value === tipoGuia);

@@ -387,6 +387,38 @@
     return VOZES.find((v) => v.id === musica.id) || null;
   }
 
+  /*
+   * A letra de cada nota, quando ela existe nesta máquina.
+   *
+   * As letras têm direito autoral e não vão para este repositório, como diz o README. Mas a
+   * tela de voz sabe desenhar a sílaba em cada barra, e localmente isso vale a pena. Então a
+   * letra vem de fora: "musicas/<id>-voz-letra.json", um arquivo com { "notas": ... } no mesmo
+   * formato do campo "notas", já com a sílaba em cada nota. Aceita o texto inteiro ou uma
+   * lista de linhas, que é como os arquivos do repositório se escrevem; a tela quer o texto.
+   *
+   * Se o arquivo não estiver lá, o pedido falha e nada muda: a tela fica sem letra, que é o
+   * que acontece no site publicado. A música é montada antes de pedir a letra, para a tela
+   * não esperar por um arquivo que quase nunca existe; se ela vier, a tela é montada de novo.
+   */
+  const letrasPedidas = new Map();
+  function letraLocal(voz) {
+    if (!voz || voz.comLetra) return Promise.resolve(false);
+    if (!letrasPedidas.has(voz.id)) {
+      letrasPedidas.set(voz.id, fetch('musicas/' + voz.id + '-voz-letra.json', { cache: 'no-store' })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((dados) => {
+          const cru = dados && dados.notas;
+          const texto = Array.isArray(cru) ? cru.join(' ') : cru;
+          if (typeof texto !== 'string' || !texto.trim()) return false;
+          voz.notas = texto;
+          voz.comLetra = true;
+          return true;
+        })
+        .catch(() => false));
+    }
+    return letrasPedidas.get(voz.id);
+  }
+
   /* Mostra a tela do instrumento pedido, se a música tiver uma versão para ele. */
   function mostrarInstrumento(qual) {
     pausar();
@@ -446,6 +478,10 @@
     } else if (naVoz) {
       window.Voz.montar(voz, teclado);
       document.getElementById('subtitulo').textContent = voz.artista + ' · voz · tom de ' + voz.tom;
+      // Se a letra existir nesta máquina, remonta com ela. Ver letraLocal().
+      letraLocal(voz).then((veio) => {
+        if (veio && musicaAtual && musicaAtual.id === voz.id) window.Voz.montar(voz, teclado);
+      });
     } else {
       document.getElementById('subtitulo').textContent =
         musicaAtual.subtitulo + (musicaAtual.capotraste ? ' · capotraste na ' + musicaAtual.capotraste : '');

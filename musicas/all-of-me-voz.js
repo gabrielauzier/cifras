@@ -19,6 +19,13 @@
   titulo: "All of Me",
   artista: "John Legend",
   tom: "Lá bemol maior",
+  // A voz da gravação de onde esta melodia saiu, separada com Demucs. O arquivo
+  // fica só nesta máquina: o .gitignore exclui musicas/*.m4a, porque a gravação
+  // tem direito autoral. Sem ele a opção some e a guia suave continua valendo.
+  // Medido: a voz entra em 2,00 s, exatamente onde está a primeira nota. O que
+  // soa antes disso é vazamento da separação, 17 vezes mais baixo que o canto.
+  // Não há acompanhamento gravado separado aqui, só a versão de teclado abaixo.
+  audio: "all-of-me-voz.m4a",
   // Acompanhamento: como a versão de teclado da mesma música se encaixa nesta gravação.
   // "inicio" é o instante do compasso 1 do teclado, em segundos desta melodia; "passo",
   // a duração de um passo do teclado; "transpor", os semitons que o teclado sobe para

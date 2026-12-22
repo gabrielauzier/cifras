@@ -19,6 +19,14 @@
   titulo: "Ressuscita-me",
   artista: "Aline Barros",
   tom: "Ré",
+  // A gravação de onde esta melodia saiu, separada com Demucs em duas faixas.
+  // Os dois arquivos ficam só nesta máquina: o .gitignore exclui musicas/*.m4a,
+  // porque a gravação tem direito autoral. Sem eles o site cai na guia suave e
+  // no acompanhamento de teclado, sem quebrar.
+  // Medido: a voz começa em 1,96 s e a primeira nota está em 2,00 s, então não
+  // há deslocamento a declarar; o acompanhamento começa junto com o arquivo.
+  audio: "ressuscita-me-voz.m4a",
+  acompanhamento: { gravado: { audio: "ressuscita-me-acomp.m4a" } },
   notas: [
       "2.00:0.11:52 2.28:0.49:54 2.90:0.32:54 3.28:0.10:52 3.53:0.51:52 4.04:0.45:50 4.49:1.07:52 5.62:0.16:47",
       "5.82:0.23:45 8.25:0.10:47 8.47:0.19:50 8.66:0.20:49 8.86:0.15:50:~ 9.01:0.27:49 9.28:0.26:50 9.62:0.35:52:~",
