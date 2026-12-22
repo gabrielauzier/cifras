@@ -1,0 +1,916 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cifras · opções para a barra e o rodapé</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap">
+<style>
+:root{
+  --fundo:#14161a; --painel:#1b1e24; --painel-alto:#22262e;
+  --linha:#2a2e38; --linha-forte:#454b59;
+  --texto:#ece8df; --texto-fraco:#a3a9b5;
+  --destaque:#f2a33a; --mao-esquerda:#7fb2f0; --acomp:#9a7ff0;
+  --mono:"JetBrains Mono",ui-monospace,monospace;
+  --pagina:#0e1013;
+}
+*{box-sizing:border-box}
+body{
+  margin:0; background:var(--pagina); color:var(--texto);
+  font-family:Inter,system-ui,sans-serif; -webkit-font-smoothing:antialiased;
+}
+button{font:inherit;cursor:pointer}
+[hidden]{display:none !important}
+:focus-visible{outline:2px solid var(--destaque);outline-offset:2px}
+
+/* ---------- Página ---------- */
+.cabeca{max-width:1180px;margin:0 auto;padding:64px 32px 8px}
+.olho{margin:0 0 14px;font-family:var(--mono);font-size:12px;font-weight:700;
+  letter-spacing:.14em;text-transform:uppercase;color:var(--destaque)}
+.cabeca h1{margin:0 0 20px;font-size:clamp(30px,4.2vw,48px);line-height:1.08;
+  font-weight:700;letter-spacing:-.025em;max-width:16ch}
+.intro{margin:0;max-width:68ch;font-size:17px;line-height:1.65;color:var(--texto-fraco)}
+.intro strong{color:var(--texto);font-weight:600}
+
+.hoje{max-width:1180px;margin:40px auto 0;padding:0 32px}
+.hoje__grade{display:grid;gap:1px;background:var(--linha);
+  grid-template-columns:repeat(auto-fit,minmax(230px,1fr));
+  border:1px solid var(--linha);border-radius:14px;overflow:hidden}
+.hoje__cel{background:var(--fundo);padding:20px 22px}
+.hoje__num{display:block;font-family:var(--mono);font-size:34px;font-weight:700;
+  color:var(--destaque);line-height:1;margin-bottom:8px}
+.hoje__cel p{margin:0;font-size:13.5px;line-height:1.55;color:var(--texto-fraco)}
+.hoje__cel b{color:var(--texto);font-weight:600}
+
+.troca{position:sticky;top:0;z-index:40;margin-top:56px;
+  background:linear-gradient(var(--pagina) 72%,transparent);padding:18px 32px 22px}
+.troca__caixa{max-width:1180px;margin:0 auto;display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.troca__rotulo{font-size:12px;font-weight:700;letter-spacing:.09em;
+  text-transform:uppercase;color:var(--texto-fraco)}
+.troca__botoes{display:flex;gap:3px;padding:3px;border:1px solid var(--linha-forte);
+  border-radius:10px;background:var(--fundo)}
+.troca__botoes button{min-height:32px;padding:0 15px;border:0;border-radius:7px;
+  background:transparent;color:var(--texto);font-size:13px;font-weight:500}
+.troca__botoes button[aria-pressed="true"]{background:var(--texto);color:var(--fundo);font-weight:600}
+
+main{max-width:1180px;margin:0 auto;padding:0 32px 120px}
+
+.opcao{margin:0 0 84px;scroll-margin-top:90px}
+.opcao__cabeca{display:flex;gap:20px;align-items:baseline;margin-bottom:22px}
+.opcao__num{flex:0 0 auto;font-family:var(--mono);font-size:13px;font-weight:700;
+  color:var(--fundo);background:var(--destaque);width:26px;height:26px;border-radius:8px;
+  display:flex;align-items:center;justify-content:center;transform:translateY(3px)}
+.opcao__cabeca h2{margin:0 0 8px;font-size:26px;font-weight:700;letter-spacing:-.018em}
+.opcao__cabeca p{margin:0;max-width:72ch;font-size:15px;line-height:1.6;color:var(--texto-fraco)}
+
+/* ---------- A "tela" do site ---------- */
+.tela{position:relative;overflow:hidden;border:1px solid var(--linha);
+  border-radius:16px;background:var(--fundo);
+  box-shadow:0 24px 60px rgba(0,0,0,.45)}
+.tela__topo{display:flex;align-items:center;gap:18px;padding:12px 20px;
+  border-bottom:1px solid var(--linha)}
+.tela__titulo{flex:1 1 auto;min-width:0}
+.tela__titulo h3{margin:0;font-size:17px;font-weight:700;letter-spacing:-.01em}
+.tela__titulo span{display:block;margin-top:2px;font-size:12px;color:var(--texto-fraco)}
+.insts{display:flex;gap:2px;padding:3px;border:1px solid var(--linha-forte);
+  border-radius:10px;background:var(--fundo)}
+.insts button{min-height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;
+  color:var(--texto);font-size:13px;font-weight:500}
+.insts button[aria-pressed="true"]{background:var(--destaque);color:var(--fundo);font-weight:600}
+
+/* ---------- Peças da barra ---------- */
+.b{display:flex;align-items:center;gap:10px 18px;padding:9px 18px;
+  border-bottom:1px solid var(--linha);background:var(--painel);
+  font-size:13px;color:var(--texto-fraco)}
+.b--fina{padding:6px 14px}
+.b--hoje{flex-wrap:wrap;gap:8px 22px}
+
+.tocar{flex:0 0 auto;width:40px;height:40px;border:0;border-radius:50%;
+  background:var(--destaque);color:var(--fundo);display:flex;align-items:center;justify-content:center}
+.tocar--p{width:34px;height:34px}
+.ic{flex:0 0 auto;width:36px;height:36px;border:0;border-radius:9px;background:transparent;
+  color:var(--texto);display:flex;align-items:center;justify-content:center}
+.ic:hover{background:#2c313b}
+.ic[aria-pressed="true"]{color:var(--destaque)}
+
+.vel{flex:0 0 auto;display:flex;align-items:center;gap:1px;padding:2px;
+  border:1px solid var(--linha-forte);border-radius:10px;background:var(--fundo)}
+.vel button{width:28px;height:28px;border:0;border-radius:7px;background:transparent;
+  color:var(--texto);display:flex;align-items:center;justify-content:center;font-size:15px}
+.vel button:hover{background:#2c313b}
+.vel output{min-width:52px;text-align:center;font-family:var(--mono);font-size:13px;
+  font-weight:700;color:var(--texto)}
+
+.scrub{flex:1 1 220px;min-width:140px;display:flex;align-items:center;gap:12px}
+.scrub__t{font-family:var(--mono);font-size:12px;font-weight:700;color:var(--texto);
+  font-variant-numeric:tabular-nums}
+.scrub__t--f{color:var(--texto-fraco);font-weight:500}
+.trilha{flex:1 1 auto;position:relative;height:4px;border-radius:2px;background:#343945}
+.trilha i{position:absolute;inset:0 auto 0 0;width:28%;border-radius:2px;background:var(--destaque)}
+.trilha b{position:absolute;top:50%;left:28%;width:12px;height:12px;margin:-6px 0 0 -6px;
+  border-radius:50%;background:var(--texto)}
+
+.vol{flex:0 0 auto;display:flex;align-items:center;gap:4px}
+.vol .trilha{width:78px;flex:0 0 78px}
+.vol .trilha i{width:66%}.vol .trilha b{left:66%}
+
+.chip{flex:0 0 auto;display:flex;align-items:center;gap:7px;height:34px;padding:0 11px;
+  border:1px solid var(--linha-forte);border-radius:9px;background:var(--painel-alto);
+  color:var(--texto);font-size:13px;font-weight:600;white-space:nowrap}
+.chip:hover{border-color:var(--destaque)}
+.chip[aria-expanded="true"]{border-color:var(--destaque);color:var(--destaque)}
+.chip svg{color:var(--texto-fraco)}
+.chip em{font-style:normal;font-weight:500;font-size:11px;letter-spacing:.07em;
+  text-transform:uppercase;color:var(--texto-fraco)}
+.chip--liga[aria-pressed="true"]{border-color:var(--destaque);color:var(--destaque);
+  background:color-mix(in srgb,var(--destaque) 12%,transparent)}
+
+.divisor{flex:0 0 auto;width:1px;height:24px;background:var(--linha)}
+.empurra{margin-left:auto}
+
+/* Peças só do "hoje" */
+.gl{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.gl i{width:12px;height:12px;border-radius:3px;background:var(--destaque)}
+.gl i.e{background:var(--mao-esquerda)}
+.gl i.p{background:#8a6a2e}
+.modos{display:flex;gap:3px;padding:3px;border:1px solid var(--linha-forte);
+  border-radius:10px;background:var(--fundo)}
+.modos button{min-height:30px;padding:0 12px;border:0;border-radius:7px;background:transparent;
+  color:var(--texto);font-size:13px;font-weight:500;white-space:nowrap}
+.modos button[aria-pressed="true"]{background:var(--texto);color:var(--fundo);font-weight:600}
+.alternar{min-height:34px;padding:0 13px;border:1px solid var(--linha-forte);border-radius:8px;
+  background:transparent;color:var(--texto-fraco);font-size:13px;font-weight:600}
+.alternar[aria-pressed="true"]{border-color:var(--destaque);color:var(--destaque)}
+.oit{display:flex;align-items:center;gap:6px}
+.oit button{width:28px;height:28px;border:1px solid var(--linha-forte);border-radius:8px;
+  background:transparent;color:var(--texto)}
+.oit output{min-width:70px;text-align:center;color:var(--texto);font-weight:600}
+.selg{height:34px;padding:0 10px;border:1px solid var(--linha-forte);border-radius:8px;
+  background:var(--painel-alto);color:var(--texto);font:inherit;font-size:13px;font-weight:600}
+
+/* ---------- Painel de ajustes (lista estilo CifraClub) ---------- */
+.painel{position:absolute;z-index:20;width:316px;scrollbar-width:thin;scrollbar-color:var(--linha-forte) transparent;max-height:calc(100% - 20px);overflow-y:auto;
+  padding:8px;border:1px solid var(--linha-forte);border-radius:14px;background:var(--painel-alto);
+  box-shadow:0 20px 50px rgba(0,0,0,.6)}
+.painel--topo{top:62px;right:14px}
+.painel--chip{top:58px;width:238px;padding:6px}
+.grupo{padding:4px}
+.grupo+.grupo{margin-top:4px;border-top:1px solid var(--linha);padding-top:8px}
+.grupo__t{margin:2px 0 6px;padding:0 10px;font-size:10.5px;font-weight:700;letter-spacing:.11em;
+  text-transform:uppercase;color:var(--texto-fraco)}
+.linha{display:flex;align-items:center;gap:12px;width:100%;min-height:44px;padding:0 10px;
+  border:0;border-radius:10px;background:transparent;color:var(--texto);
+  font-size:14px;font-weight:500;text-align:left}
+button.linha:hover{background:#2b303a}
+.linha__ic{flex:0 0 20px;color:var(--texto-fraco);display:flex}
+.linha__n{flex:1 1 auto;min-width:0}
+.linha__v{flex:0 0 auto;font-size:13px;font-weight:600;color:var(--texto-fraco)}
+.linha__seta{flex:0 0 auto;color:var(--linha-forte)}
+.linha--sel{color:var(--destaque)}
+
+.sw{flex:0 0 auto;width:40px;height:23px;border-radius:12px;background:#3a4049;position:relative;
+  transition:background .18s cubic-bezier(.2,.8,.3,1)}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;
+  background:var(--texto);transition:transform .22s cubic-bezier(.2,.8,.3,1)}
+[aria-pressed="true"]>.sw{background:var(--destaque)}
+[aria-pressed="true"]>.sw::after{transform:translateX(17px);background:var(--fundo)}
+
+.passo{flex:0 0 auto;display:flex;align-items:center;gap:2px}
+.passo button{width:28px;height:28px;border:1px solid var(--linha-forte);border-radius:8px;
+  background:transparent;color:var(--texto);display:flex;align-items:center;justify-content:center}
+.passo button:hover{border-color:var(--destaque);color:var(--destaque)}
+.passo output{min-width:64px;text-align:center;font-size:13px;font-weight:700;color:var(--texto)}
+
+.legchips{display:flex;flex-wrap:wrap;gap:8px 14px;padding:4px 10px 8px;font-size:12.5px;
+  color:var(--texto-fraco)}
+.legchips span{display:flex;align-items:center;gap:6px}
+.legchips i{width:18px;height:9px;border-radius:3px;background:var(--destaque)}
+.legchips i.ag{background:#fff}
+.legchips i.pa{background:#8a6a2e}
+.legchips i.es{background:var(--mao-esquerda)}
+.legchips i.ac{background:color-mix(in srgb,var(--acomp) 45%,transparent)}
+
+/* ---------- Gaveta ---------- */
+.gaveta{position:absolute;top:0;right:0;bottom:0;z-index:20;width:296px;overflow-y:auto;
+  padding:10px;border-left:1px solid var(--linha-forte);background:var(--painel-alto)}
+.gaveta__cabeca{display:flex;align-items:center;gap:10px;padding:4px 6px 10px}
+.gaveta__cabeca h4{margin:0;flex:1 1 auto;font-size:14px;font-weight:700;letter-spacing:-.01em}
+.gaveta__fixa{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--texto-fraco)}
+.gaveta--off{display:none !important}
+
+/* ---------- Folha "Saiba mais" ---------- */
+.folha{position:absolute;top:0;right:0;bottom:0;z-index:30;width:392px;overflow-y:auto;
+  border-left:1px solid var(--linha-forte);background:var(--painel);
+  box-shadow:-24px 0 60px rgba(0,0,0,.5)}
+.folha__cabeca{position:sticky;top:0;display:flex;align-items:center;gap:12px;
+  padding:16px 18px 14px;background:var(--painel);border-bottom:1px solid var(--linha)}
+.folha__cabeca h4{margin:0;flex:1 1 auto;font-size:16px;font-weight:700;letter-spacing:-.01em}
+.folha__corpo{padding:6px 18px 24px}
+.folha__g{padding:14px 0;border-bottom:1px solid var(--linha)}
+.folha__g:last-child{border-bottom:0}
+.folha__g h5{margin:0 0 10px;font-size:10.5px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--destaque)}
+.folha__g p{margin:0 0 9px;font-size:13.5px;line-height:1.58;color:var(--texto-fraco)}
+.folha__g p:last-child{margin-bottom:0}
+.folha__g b{color:var(--texto);font-weight:600}
+.folha__cr{font-size:12px;color:#6f7682}
+
+/* ---------- Corpo falso: voz ---------- */
+.corpo{position:relative;height:344px;background:var(--fundo)}
+.corpo--curto{height:252px}
+.voz{position:absolute;inset:0;display:grid;grid-template-columns:62px 1fr}
+.voz__nomes{border-right:1px solid var(--linha);display:flex;flex-direction:column}
+.voz__nome{flex:1 1 0;display:flex;align-items:center;justify-content:flex-end;padding-right:10px;
+  font-family:var(--mono);font-size:11px;font-weight:700;color:var(--texto-fraco);
+  border-bottom:1px solid #1f232b}
+.voz__grade{position:relative;overflow:hidden}
+.voz__faixa{position:absolute;left:0;right:0;border-bottom:1px solid #1f232b}
+.voz__n{position:absolute;height:13px;border-radius:4px;background:var(--destaque);opacity:.82}
+.voz__n.pa{background:#8a6a2e;opacity:.6}
+.voz__n.ag{background:#fff;box-shadow:0 0 14px rgba(255,255,255,.35)}
+.voz__leitura{position:absolute;top:0;bottom:0;left:30%;width:2px;background:#fff;opacity:.9}
+.voz__sil{position:absolute;top:4px;font-size:10px;font-weight:600;color:var(--texto-fraco)}
+
+/* ---------- Corpo falso: teclado ---------- */
+.tec{position:absolute;inset:0;display:flex;flex-direction:column}
+.tec__rolo{flex:1 1 auto;position:relative;overflow:hidden}
+.tec__n{position:absolute;border-radius:4px;background:var(--destaque)}
+.tec__n.e{background:var(--mao-esquerda)}
+.tec__n span{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  font-family:var(--mono);font-size:10px;font-weight:700;color:var(--fundo)}
+.tec__linha{height:2px;background:var(--destaque);opacity:.5}
+.tec__teclas{flex:0 0 58px;position:relative;display:flex;gap:1px;padding:0 1px}
+.tec__b{flex:1 1 0;border-radius:0 0 4px 4px;background:#d9d4c7}
+.tec__b.on{background:var(--destaque)}
+.tec__b.one{background:var(--mao-esquerda)}
+.tec__p{position:absolute;top:0;width:3.1%;height:62%;border-radius:0 0 3px 3px;background:#1a1d23}
+
+/* ---------- Pílula flutuante (opção 4) ---------- */
+.pilula{position:absolute;left:50%;bottom:14px;z-index:10;transform:translateX(-50%);
+  display:flex;align-items:center;gap:6px;padding:7px 10px;border:1px solid var(--linha-forte);
+  border-radius:16px;background:rgba(34,38,46,.94);backdrop-filter:blur(10px);
+  box-shadow:0 14px 36px rgba(0,0,0,.6)}
+.barra-fina{position:absolute;top:0;left:0;right:0;height:3px;background:#242932;z-index:9}
+.barra-fina i{display:block;height:100%;width:28%;background:var(--destaque)}
+.tela[data-opcao="4"] .voz,.tela[data-opcao="4"] .tec{top:24px}
+.barra-fina b{position:absolute;top:6px;left:28%;transform:translateX(-50%);z-index:11;
+  font-family:var(--mono);font-size:10px;font-weight:700;color:var(--texto);
+  background:var(--painel-alto);border:1px solid var(--linha-forte);border-radius:5px;padding:1px 6px}
+.canto-ctrl{position:absolute;z-index:10;display:flex;align-items:center;gap:6px;
+  padding:5px 8px;border:1px solid var(--linha);border-radius:11px;
+  background:rgba(27,30,36,.92);backdrop-filter:blur(8px);font-size:12px;color:var(--texto-fraco)}
+.canto-ctrl--ne{top:12px;right:12px}
+.canto-ctrl--no{top:12px;left:12px}
+.canto-ctrl--se{bottom:12px;right:12px}
+.canto-ctrl button{height:26px;padding:0 9px;border:1px solid var(--linha-forte);border-radius:7px;
+  background:transparent;color:var(--texto);font-size:12px;font-weight:600}
+.canto-ctrl button[aria-pressed="true"]{border-color:var(--destaque);color:var(--destaque)}
+.canto-ctrl .ic{width:26px;height:26px;border-radius:7px}
+
+/* ---------- Verso: ganha / custa ---------- */
+.verso{display:grid;gap:1px;background:var(--linha);margin-top:1px;
+  grid-template-columns:repeat(auto-fit,minmax(260px,1fr));
+  border:1px solid var(--linha);border-radius:0 0 14px 14px;overflow:hidden}
+.verso>div{background:#101317;padding:16px 20px}
+.verso h6{margin:0 0 7px;font-size:10.5px;font-weight:700;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--texto-fraco)}
+.verso h6.s{color:var(--destaque)}
+.verso p{margin:0;font-size:13.5px;line-height:1.6;color:var(--texto-fraco)}
+.verso p b{color:var(--texto);font-weight:600}
+.tela+.verso{border-top:0;margin-top:-16px;padding-top:16px;border-radius:0 0 16px 16px}
+
+/* ---------- Tabela final ---------- */
+.fecho{margin-top:40px;padding-top:48px;border-top:1px solid var(--linha)}
+.fecho h2{margin:0 0 10px;font-size:26px;font-weight:700;letter-spacing:-.018em}
+.fecho>p{margin:0 0 28px;max-width:70ch;font-size:15px;line-height:1.65;color:var(--texto-fraco)}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{text-align:left;padding:13px 14px;border-bottom:1px solid var(--linha);vertical-align:top}
+th{font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:var(--texto-fraco);border-bottom-color:var(--linha-forte)}
+td{color:var(--texto-fraco);line-height:1.5}
+td:first-child{color:var(--texto);font-weight:600;white-space:nowrap}
+td b{color:var(--texto);font-weight:600}
+
+.aviso{margin-top:36px;padding:18px 22px;border:1px solid var(--linha);border-radius:12px;
+  background:#101317;font-size:13.5px;line-height:1.6;color:var(--texto-fraco);max-width:76ch}
+.aviso b{color:var(--texto);font-weight:600}
+
+[data-inst]{display:none}
+body.ver-voz [data-inst="voz"]{display:flex}
+body.ver-teclado [data-inst="teclado"]{display:flex}
+body.ver-voz .corpo[data-inst="voz"],body.ver-teclado .corpo[data-inst="teclado"]{display:block}
+body.ver-voz .painel[data-inst="voz"],body.ver-teclado .painel[data-inst="teclado"]{display:block}
+body.ver-voz .gaveta[data-inst="voz"],body.ver-teclado .gaveta[data-inst="teclado"]{display:block}
+body.ver-voz .folha[data-inst="voz"],body.ver-teclado .folha[data-inst="teclado"]{display:block}
+[hidden][data-inst]{display:none !important}
+
+@media (max-width:760px){
+  .cabeca{padding:40px 18px 8px}
+  .hoje,.troca{padding-left:18px;padding-right:18px}
+  main{padding:0 18px 80px}
+  .opcao__cabeca{gap:12px}
+}
+</style>
+</head>
+<body class="ver-voz">
+
+<header class="cabeca">
+  <p class="olho">Cifras · estudo de layout</p>
+  <h1>Quatro jeitos de enxugar a barra e aposentar o rodapé</h1>
+  <p class="intro">O princípio é o mesmo nas quatro: <strong>na barra fica só o que a mão mexe enquanto a música toca</strong> — tocar, onde estou, velocidade, volume. Tudo o mais é preparo, e preparo mora numa lista de ajustes. O rodapé desaparece; o texto dele vira um <strong>Saiba mais</strong> agrupado por assunto. A lista de ajustes segue o CifraClub do anexo 4 — rótulo à esquerda, valor atual à direita —, só que aberta a partir do topo, na horizontal.</p>
+</header>
+
+<section class="hoje">
+  <div class="hoje__grade">
+    <div class="hoje__cel"><span class="hoje__num">8</span><p><b>grupos na barra da voz</b> hoje: posição, oitava, som, guia, editar, legenda, transporte — mais a barra do acompanhamento, logo abaixo.</p></div>
+    <div class="hoje__cel"><span class="hoje__num">6</span><p><b>grupos na barra do teclado</b>: posição, som, modo, dedos, legenda e transporte.</p></div>
+    <div class="hoje__cel"><span class="hoje__num">7</span><p><b>frases no rodapé da voz</b> (oito em modo de edição), que ninguém relê depois da primeira vez.</p></div>
+    <div class="hoje__cel"><span class="hoje__num">3</span><p><b>itens que mudam tocando</b>: transporte, posição e volume. O resto é decidido antes de começar.</p></div>
+  </div>
+</section>
+
+<div class="troca">
+  <div class="troca__caixa">
+    <span class="troca__rotulo">Ver as opções em</span>
+    <div class="troca__botoes" id="troca" role="group" aria-label="Instrumento mostrado nas opções">
+      <button type="button" data-ver="voz" aria-pressed="true">Voz</button>
+      <button type="button" data-ver="teclado" aria-pressed="false">Teclado</button>
+    </div>
+    <span class="troca__rotulo" style="color:#6f7682;font-weight:500;letter-spacing:0;text-transform:none;font-size:12.5px">Os painéis, gavetas e folhas abrem de verdade — clique neles.</span>
+  </div>
+</div>
+
+<main>
+
+<!-- ================= HOJE ================= -->
+<section class="opcao" id="o0">
+  <div class="opcao__cabeca">
+    <span class="opcao__num" style="background:var(--linha-forte);color:var(--texto)">0</span>
+    <div>
+      <h2>Como está hoje</h2>
+      <p>Para comparação. A barra cresce até ocupar duas linhas em telas médias, e o rodapé rouba 40&nbsp;px de altura do palco para um texto que já foi lido.</p>
+    </div>
+  </div>
+  <div class="tela">
+    <div class="tela__topo">
+      <div class="tela__titulo"><h3>O mar estava sereno</h3><span>Canto · aquecimento</span></div>
+      <div class="insts"><button type="button" aria-pressed="false">Violão</button><button type="button" aria-pressed="false">Teclado</button><button type="button" aria-pressed="true">Voz</button></div>
+    </div>
+
+    <div class="b b--hoje" data-inst="voz">
+      <div class="scrub" style="flex:1 1 300px"><span class="scrub__t">0:52</span><span class="scrub__t scrub__t--f">de 4:29</span><span class="trilha"><i></i><b></b></span></div>
+      <div class="oit"><span>Oitava</span><button type="button">−</button><output>Original</output><button type="button">+</button></div>
+      <div class="vol"><span class="ic" aria-hidden="true">🔊</span><span class="trilha"><i></i><b></b></span></div>
+      <label class="gl" style="gap:6px">Guia <select class="selg"><option>Voz original</option></select></label>
+      <button type="button" class="alternar" aria-pressed="false">Editar</button>
+      <span class="gl"><i></i>a cantar</span><span class="gl"><i class="p"></i>agora</span><span class="gl"><i class="p"></i>já cantada</span>
+      <div class="vel" style="margin-left:auto"><button type="button" class="tocar tocar--p" style="border-radius:50%">▶</button></div>
+      <div class="vel"><button type="button">−</button><span class="trilha" style="width:90px;flex:0 0 90px"><i></i><b></b></span><button type="button">+</button><output>1,00×</output></div>
+    </div>
+
+    <div class="b b--hoje" data-inst="teclado">
+      <div class="scrub" style="flex:1 1 300px"><span class="scrub__t">Compasso 1</span><span class="scrub__t scrub__t--f">de 140</span><span class="trilha"><i></i><b></b></span></div>
+      <div class="vol"><span class="ic" aria-hidden="true">🔊</span><span class="trilha"><i></i><b></b></span></div>
+      <div class="modos"><button type="button" aria-pressed="true">Notas descendo</button><button type="button" aria-pressed="false">Partitura</button></div>
+      <button type="button" class="alternar" aria-pressed="true">Dedos</button>
+      <span class="gl"><i class="e"></i>Mão esquerda</span><span class="gl"><i></i>Mão direita</span>
+      <div class="vel" style="margin-left:auto"><button type="button" class="tocar tocar--p" style="border-radius:50%">▶</button></div>
+      <div class="vel"><button type="button">−</button><span class="trilha" style="width:90px;flex:0 0 90px"><i></i><b></b></span><button type="button">+</button><output>1,00×</output></div>
+    </div>
+
+    <div class="corpo corpo--curto" data-inst="voz"></div>
+    <div class="corpo corpo--curto" data-inst="teclado"></div>
+
+    <div class="b b--hoje" data-inst="voz" style="border-bottom:0;border-top:1px solid var(--linha);background:#101317;font-size:12.5px;line-height:1.5;align-items:flex-start;padding:11px 18px">
+      <span>Cante a nota quando a barra encostar na linha branca e segure enquanto ela passa.</span>
+      <span>A vírgula no alto marca onde respirar.</span>
+      <span>Clique no nome de uma nota, à esquerda, para destacar a linha dela e ouvir a altura.</span>
+      <span>Na linha Letra, o traço embaixo de cada sílaba dura o mesmo que a nota.</span>
+      <span>Um traço fino entre duas barras liga notas da mesma sílaba.</span>
+      <span>O acompanhamento toca embaixo, com volume próprio. Som de piano: FluidR3_GM, CC BY 3.0.</span>
+      <span>Role o mouse sobre as notas, arraste ou use a barra de posição.</span>
+    </div>
+    <div class="b b--hoje" data-inst="teclado" style="border-bottom:0;border-top:1px solid var(--linha);background:#101317;font-size:12.5px;line-height:1.5;align-items:flex-start;padding:11px 18px">
+      <span>A nota é tocada quando a barra encosta no teclado ou, na partitura, quando chega à linha de leitura.</span>
+      <span>O número é o dedo sugerido: 1 é o polegar e 5 é o mínimo.</span>
+      <span>Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
+      <span>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</span>
+    </div>
+  </div>
+</section>
+
+<!-- ================= OPÇÃO 1 ================= -->
+<section class="opcao" id="o1">
+  <div class="opcao__cabeca">
+    <span class="opcao__num">1</span>
+    <div>
+      <h2>Transporte + Ajustes</h2>
+      <p>A leitura mais direta do anexo 4. A barra guarda seis peças e nada mais; todo o resto vai para um painel único, que abre sob a engrenagem com a mesma lista vertical do CifraClub — rótulo à esquerda, valor atual à direita. O “Saiba mais” é a última linha da lista.</p>
+    </div>
+  </div>
+  <div class="tela" data-opcao="1">
+    <div class="tela__topo">
+      <div class="tela__titulo"><h3>O mar estava sereno</h3><span>Canto · aquecimento</span></div>
+      <div class="insts"><button type="button" aria-pressed="false">Violão</button><button type="button" aria-pressed="false">Teclado</button><button type="button" aria-pressed="true">Voz</button></div>
+    </div>
+
+    <div class="b" data-inst="voz">
+      <button type="button" class="tocar" aria-label="Tocar">▶</button>
+      <div class="vel"><button type="button" aria-label="Mais devagar">−</button><output>1,00×</output><button type="button" aria-label="Mais rápido">+</button></div>
+      <div class="scrub"><span class="scrub__t">0:52</span><span class="trilha"><i></i><b></b></span><span class="scrub__t scrub__t--f">4:29</span></div>
+      <div class="vol"><button type="button" class="ic" aria-label="Silenciar">🔊</button><span class="trilha"><i></i><b></b></span></div>
+      <span class="divisor"></span>
+      <button type="button" class="chip" data-abre="p1v" aria-expanded="false">Ajustes <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="ic" data-abre="f1v" aria-label="Saiba mais">?</button>
+    </div>
+
+    <div class="b" data-inst="teclado">
+      <button type="button" class="tocar" aria-label="Tocar">▶</button>
+      <div class="vel"><button type="button">−</button><output>1,00×</output><button type="button">+</button></div>
+      <div class="scrub"><span class="scrub__t">Comp. 1</span><span class="trilha"><i></i><b></b></span><span class="scrub__t scrub__t--f">140</span></div>
+      <div class="vol"><button type="button" class="ic">🔊</button><span class="trilha"><i></i><b></b></span></div>
+      <span class="divisor"></span>
+      <button type="button" class="chip" data-abre="p1t" aria-expanded="false">Ajustes <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="ic" data-abre="f1t" aria-label="Saiba mais">?</button>
+    </div>
+
+    <div class="corpo" data-inst="voz"></div>
+    <div class="corpo" data-inst="teclado"></div>
+
+    <div class="painel painel--topo" id="p1v" data-inst="voz" hidden>
+      <div class="grupo">
+        <p class="grupo__t">A guia</p>
+        <div class="linha"><span class="linha__n">Oitava</span><span class="passo"><button type="button">−</button><output>Original</output><button type="button">+</button></span></div>
+        <button type="button" class="linha"><span class="linha__n">Timbre</span><span class="linha__v">Voz original</span><span class="linha__seta">›</span></button>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Acompanhamento</p>
+        <button type="button" class="linha"><span class="linha__n">Fonte</span><span class="linha__v">Teclado</span><span class="linha__seta">›</span></button>
+        <div class="linha"><span class="linha__n">Volume</span><span class="trilha" style="flex:0 0 92px"><i style="background:var(--mao-esquerda)"></i><b></b></span></div>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Tela</p>
+        <button type="button" class="linha" aria-pressed="false" data-liga><span class="linha__n">Editar a melodia</span><span class="sw"></span></button>
+              </div>
+      <div class="grupo">
+        <p class="grupo__t">Legenda</p>
+        <div class="legchips"><span><i></i>a cantar</span><span><i class="ag"></i>agora</span><span><i class="pa"></i>já cantada</span><span><i class="ac"></i>acompanhamento</span></div>
+        <button type="button" class="linha" data-abre="f1v"><span class="linha__ic">?</span><span class="linha__n">Saiba mais sobre esta tela</span><span class="linha__seta">›</span></button>
+      </div>
+    </div>
+
+    <div class="painel painel--topo" id="p1t" data-inst="teclado" hidden>
+      <div class="grupo">
+        <p class="grupo__t">Tela</p>
+        <button type="button" class="linha"><span class="linha__n">Modo</span><span class="linha__v">Notas descendo</span><span class="linha__seta">›</span></button>
+        <button type="button" class="linha" aria-pressed="true" data-liga><span class="linha__n">Dedo sugerido</span><span class="sw"></span></button>
+        <button type="button" class="linha" aria-pressed="true" data-liga><span class="linha__n">Mãos na tela</span><span class="sw"></span></button>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Legenda</p>
+        <div class="legchips"><span><i class="es"></i>mão esquerda</span><span><i></i>mão direita</span></div>
+        <button type="button" class="linha" data-abre="f1t"><span class="linha__ic">?</span><span class="linha__n">Saiba mais sobre esta tela</span><span class="linha__seta">›</span></button>
+      </div>
+    </div>
+
+    <div class="folha" id="f1v" data-inst="voz" hidden>
+      <div class="folha__cabeca"><h4>Saiba mais · Voz</h4><button type="button" class="ic" data-fecha>✕</button></div>
+      <div class="folha__corpo">
+        <div class="folha__g"><h5>Como cantar</h5>
+          <p>Cante a nota quando a barra encostar na <b>linha branca</b> e segure enquanto ela passa.</p>
+          <p>A <b>vírgula</b> no alto marca onde respirar.</p>
+          <p>Um <b>traço fino</b> entre duas barras liga notas da mesma sílaba: a voz muda de nota sem começar outra sílaba.</p></div>
+        <div class="folha__g"><h5>A linha Letra</h5>
+          <p>O traço embaixo de cada sílaba dura o mesmo que a nota, e o que já foi cantado muda de cor. Clicar numa sílaba escolhe a nota.</p></div>
+        <div class="folha__g"><h5>Navegar</h5>
+          <p>Role o mouse sobre as notas, arraste, ou use a barra de posição.</p>
+          <p>Clique no <b>nome de uma nota</b>, à esquerda, para destacar a linha dela e ouvir a altura.</p></div>
+        <div class="folha__g"><h5>Acompanhamento</h5>
+          <p>Toca embaixo, com volume próprio: a versão de teclado da música, ou a própria gravação sem o canto, quando o áudio está no computador.</p></div>
+        <div class="folha__g"><h5>Editar</h5>
+          <p>Clicar na nota ou na ficha escolhe; arrastar muda tempo e altura; a ponta direita estica; dois cliques no vazio criam uma nota. Setas movem, Shift&nbsp;+&nbsp;setas esticam, Delete exclui, Ctrl+Z desfaz.</p></div>
+        <div class="folha__g"><p class="folha__cr">Som de piano: FluidR3_GM, licença CC BY 3.0.</p></div>
+      </div>
+    </div>
+
+    <div class="folha" id="f1t" data-inst="teclado" hidden>
+      <div class="folha__cabeca"><h4>Saiba mais · Teclado</h4><button type="button" class="ic" data-fecha>✕</button></div>
+      <div class="folha__corpo">
+        <div class="folha__g"><h5>Como tocar</h5>
+          <p>A nota soa quando a barra encosta no teclado ou, na partitura, quando chega à <b>linha de leitura</b>.</p>
+          <p>O número é o <b>dedo sugerido</b>: 1 é o polegar e 5 é o mínimo.</p></div>
+        <div class="folha__g"><h5>Navegar</h5>
+          <p>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</p></div>
+        <div class="folha__g"><p class="folha__cr">Som de piano: FluidR3_GM, licença CC BY 3.0.</p></div>
+      </div>
+    </div>
+  </div>
+  <div class="verso">
+    <div><h6 class="s">Ganha</h6><p>Medido nesta maquete, na tela de voz: a barra <b>só quebra abaixo de 670&nbsp;px</b> — ou seja, nunca, no computador. Um só lugar para procurar qualquer ajuste, dos três instrumentos. O painel já é a versão de celular, sem layout à parte.</p></div>
+    <div><h6>Custa</h6><p>O estado deixa de ser visível: para saber em que oitava está a guia, é preciso abrir o painel. Trocar oitava durante o aquecimento vira <b>dois cliques</b>, e hoje é um.</p></div>
+  </div>
+</section>
+
+<!-- ================= OPÇÃO 2 ================= -->
+<section class="opcao" id="o2">
+  <div class="opcao__cabeca">
+    <span class="opcao__num">2</span>
+    <div>
+      <h2>Fichas de estado</h2>
+      <p>Meio-termo. O transporte fica à esquerda; à direita, duas ou três <strong>fichas que mostram o valor atual</strong> e abrem a lista daquele ajuste só. O que não muda durante o estudo — editar, legenda, ajuda — vai para a engrenagem. A barra encolhe sem esconder onde você está.</p>
+    </div>
+  </div>
+  <div class="tela" data-opcao="2">
+    <div class="tela__topo">
+      <div class="tela__titulo"><h3>O mar estava sereno</h3><span>Canto · aquecimento</span></div>
+      <div class="insts"><button type="button" aria-pressed="false">Violão</button><button type="button" aria-pressed="false">Teclado</button><button type="button" aria-pressed="true">Voz</button></div>
+    </div>
+
+    <div class="b" data-inst="voz">
+      <button type="button" class="tocar" aria-label="Tocar">▶</button>
+      <div class="vel"><button type="button">−</button><output>1,00×</output><button type="button">+</button></div>
+      <div class="scrub"><span class="scrub__t">0:52</span><span class="trilha"><i></i><b></b></span><span class="scrub__t scrub__t--f">4:29</span></div>
+      <div class="vol"><button type="button" class="ic">🔊</button><span class="trilha"><i></i><b></b></span></div>
+      <span class="divisor"></span>
+      <button type="button" class="chip" data-abre="p2a" aria-expanded="false"><em>Oitava</em> Original <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="chip" data-abre="p2b" aria-expanded="false"><em>Guia</em> Voz original <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="chip" data-abre="p2c" aria-expanded="false"><em>Acomp.</em> Teclado <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="ic" data-abre="p2d" aria-label="Mais ajustes">⚙</button>
+    </div>
+
+    <div class="b" data-inst="teclado">
+      <button type="button" class="tocar" aria-label="Tocar">▶</button>
+      <div class="vel"><button type="button">−</button><output>1,00×</output><button type="button">+</button></div>
+      <div class="scrub"><span class="scrub__t">Comp. 1</span><span class="trilha"><i></i><b></b></span><span class="scrub__t scrub__t--f">140</span></div>
+      <div class="vol"><button type="button" class="ic">🔊</button><span class="trilha"><i></i><b></b></span></div>
+      <span class="divisor"></span>
+      <button type="button" class="chip" data-abre="p2e" aria-expanded="false"><em>Modo</em> Notas descendo <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg></button>
+      <button type="button" class="chip chip--liga" aria-pressed="true">Dedos</button>
+      <button type="button" class="ic" data-abre="p2f" aria-label="Mais ajustes">⚙</button>
+    </div>
+
+    <div class="corpo" data-inst="voz"></div>
+    <div class="corpo" data-inst="teclado"></div>
+
+    <div class="painel painel--chip" id="p2a" data-inst="voz" hidden>
+      <p class="grupo__t">Oitava da guia</p>
+      <button type="button" class="linha"><span class="linha__n">Uma acima</span><span class="linha__v">+1</span></button>
+      <button type="button" class="linha linha--sel"><span class="linha__n">Original</span><span class="linha__v">✓</span></button>
+      <button type="button" class="linha"><span class="linha__n">Uma abaixo</span><span class="linha__v">−1</span></button>
+    </div>
+    <div class="painel painel--chip" id="p2b" data-inst="voz" hidden>
+      <p class="grupo__t">Timbre da guia</p>
+      <button type="button" class="linha"><span class="linha__n">Sintetizado</span></button>
+      <button type="button" class="linha"><span class="linha__n">Guia suave</span></button>
+      <button type="button" class="linha linha--sel"><span class="linha__n">Voz original</span><span class="linha__v">✓</span></button>
+    </div>
+    <div class="painel painel--chip" id="p2c" data-inst="voz" hidden>
+      <p class="grupo__t">Acompanhamento</p>
+      <button type="button" class="linha linha--sel"><span class="linha__n">Teclado</span><span class="linha__v">✓</span></button>
+      <button type="button" class="linha"><span class="linha__n">Violão da aula</span></button>
+      <button type="button" class="linha"><span class="linha__n">Nenhum</span></button>
+      <div class="linha" style="border-top:1px solid var(--linha);margin-top:4px;padding-top:4px"><span class="linha__n">Volume</span><span class="trilha" style="flex:0 0 84px"><i style="background:var(--mao-esquerda)"></i><b></b></span></div>
+    </div>
+    <div class="painel painel--chip" id="p2d" data-inst="voz" hidden style="width:270px">
+      <button type="button" class="linha" aria-pressed="false" data-liga><span class="linha__n">Editar a melodia</span><span class="sw"></span></button>
+            <div class="grupo"><p class="grupo__t">Legenda</p>
+        <div class="legchips"><span><i></i>a cantar</span><span><i class="ag"></i>agora</span><span><i class="pa"></i>já cantada</span></div>
+        <button type="button" class="linha" data-abre="f1v"><span class="linha__n">Saiba mais</span><span class="linha__seta">›</span></button>
+      </div>
+    </div>
+    <div class="painel painel--chip" id="p2e" data-inst="teclado" hidden>
+      <p class="grupo__t">Modo</p>
+      <button type="button" class="linha linha--sel"><span class="linha__n">Notas descendo</span><span class="linha__v">✓</span></button>
+      <button type="button" class="linha"><span class="linha__n">Partitura</span></button>
+    </div>
+    <div class="painel painel--chip" id="p2f" data-inst="teclado" hidden style="width:270px">
+      <button type="button" class="linha" aria-pressed="true" data-liga><span class="linha__n">Mãos na tela</span><span class="sw"></span></button>
+      <div class="grupo"><p class="grupo__t">Legenda</p>
+        <div class="legchips"><span><i class="es"></i>mão esquerda</span><span><i></i>mão direita</span></div>
+        <button type="button" class="linha" data-abre="f1t"><span class="linha__n">Saiba mais</span><span class="linha__seta">›</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="verso">
+    <div><h6 class="s">Ganha</h6><p>O valor de cada ajuste continua <b>legível sem abrir nada</b> — “Original”, “Voz original”, “Teclado” —, e mudar qualquer um deles segue a um clique de distância. É o que mais respeita o uso real: no aquecimento a oitava muda toda hora.</p></div>
+    <div><h6>Custa</h6><p>Ainda são sete peças. Medido aqui, a barra da voz <b>já quebra abaixo de 1060&nbsp;px</b>: num notebook de 13&quot; ela volta a ter duas linhas. Para evitar isso, as fichas precisam perder o rótulo por volta de 1100&nbsp;px e colapsar numa engrenagem por volta de 800&nbsp;px — <b>dois layouts</b> a mais para manter.</p></div>
+  </div>
+</section>
+
+<!-- ================= OPÇÃO 3 ================= -->
+<section class="opcao" id="o3">
+  <div class="opcao__cabeca">
+    <span class="opcao__num">3</span>
+    <div>
+      <h2>Barra mínima + gaveta que fica aberta</h2>
+      <p>A barra cai para uma faixa fina de transporte. Os ajustes vão para uma <strong>gaveta à direita</strong> que não é menu: ela fica aberta enquanto você estuda, com a lista vertical do anexo 4 inteira — e o “Saiba mais” no fim, como sanfona. Fecha com Esc e o site lembra se você a deixou aberta.</p>
+    </div>
+  </div>
+  <div class="tela" data-opcao="3">
+    <div class="tela__topo">
+      <div class="tela__titulo"><h3>O mar estava sereno</h3><span>Canto · aquecimento</span></div>
+      <div class="insts"><button type="button" aria-pressed="false">Violão</button><button type="button" aria-pressed="false">Teclado</button><button type="button" aria-pressed="true">Voz</button></div>
+    </div>
+
+    <div class="b b--fina" data-inst="voz">
+      <button type="button" class="tocar tocar--p" aria-label="Tocar">▶</button>
+      <div class="scrub"><span class="scrub__t">0:52</span><span class="trilha"><i></i><b></b></span><span class="scrub__t scrub__t--f">4:29</span></div>
+      <div class="vel"><button type="button">−</button><output>1,00×</output><button type="button">+</button></div>
+      <div class="vol"><button type="button" class="ic">🔊</button><span class="trilha"><i></i><b></b></span></div>
+      <button type="button" class="ic" data-abre="g3v" aria-label="Ajustes" aria-pressed="true">⚙</button>
+    </div>
+    <div class="b b--fina" data-inst="teclado">
+      <button type="button" class="tocar tocar--p" aria-label="Tocar">▶</button>
+      <div class="scrub"><span class="scrub__t">Comp. 1</span><span class="trilha"><i></i><b></b></span><span class="scrub__t scrub__t--f">140</span></div>
+      <div class="vel"><button type="button">−</button><output>1,00×</output><button type="button">+</button></div>
+      <div class="vol"><button type="button" class="ic">🔊</button><span class="trilha"><i></i><b></b></span></div>
+      <button type="button" class="ic" data-abre="g3t" aria-label="Ajustes" aria-pressed="true">⚙</button>
+    </div>
+
+    <div class="corpo" data-inst="voz" style="padding-right:296px"></div>
+    <div class="corpo" data-inst="teclado" style="padding-right:296px"></div>
+
+    <div class="gaveta" id="g3v" data-inst="voz">
+      <div class="gaveta__cabeca"><h4>Ajustes</h4><span class="gaveta__fixa">fixa</span><button type="button" class="ic" data-fecha aria-label="Fechar">✕</button></div>
+      <div class="grupo">
+        <p class="grupo__t">A guia</p>
+        <div class="linha"><span class="linha__n">Oitava</span><span class="passo"><button type="button">−</button><output>Original</output><button type="button">+</button></span></div>
+        <button type="button" class="linha"><span class="linha__n">Timbre</span><span class="linha__v">Voz original</span><span class="linha__seta">›</span></button>
+        <div class="linha"><span class="linha__n">Volume</span><span class="trilha" style="flex:0 0 86px"><i></i><b></b></span></div>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Acompanhamento</p>
+        <button type="button" class="linha"><span class="linha__n">Fonte</span><span class="linha__v">Teclado</span><span class="linha__seta">›</span></button>
+        <div class="linha"><span class="linha__n">Volume</span><span class="trilha" style="flex:0 0 86px"><i style="background:var(--mao-esquerda)"></i><b></b></span></div>
+        <div class="linha"><span class="linha__n">Transposição</span><span class="linha__v">+2 semitons</span></div>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Tela</p>
+        <button type="button" class="linha" aria-pressed="false" data-liga><span class="linha__n">Editar a melodia</span><span class="sw"></span></button>
+              </div>
+      <div class="grupo">
+        <p class="grupo__t">Legenda</p>
+        <div class="legchips"><span><i></i>a cantar</span><span><i class="ag"></i>agora</span><span><i class="pa"></i>já cantada</span><span><i class="ac"></i>acomp.</span></div>
+      </div>
+      <div class="grupo">
+        <button type="button" class="linha" data-abre="f1v"><span class="linha__ic">?</span><span class="linha__n">Saiba mais</span><span class="linha__seta">›</span></button>
+      </div>
+    </div>
+
+    <div class="gaveta" id="g3t" data-inst="teclado">
+      <div class="gaveta__cabeca"><h4>Ajustes</h4><span class="gaveta__fixa">fixa</span><button type="button" class="ic" data-fecha aria-label="Fechar">✕</button></div>
+      <div class="grupo">
+        <p class="grupo__t">Tela</p>
+        <button type="button" class="linha"><span class="linha__n">Modo</span><span class="linha__v">Notas descendo</span><span class="linha__seta">›</span></button>
+        <button type="button" class="linha" aria-pressed="true" data-liga><span class="linha__n">Dedo sugerido</span><span class="sw"></span></button>
+        <button type="button" class="linha" aria-pressed="true" data-liga><span class="linha__n">Mãos na tela</span><span class="sw"></span></button>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Som</p>
+        <div class="linha"><span class="linha__n">Volume</span><span class="trilha" style="flex:0 0 86px"><i></i><b></b></span></div>
+      </div>
+      <div class="grupo">
+        <p class="grupo__t">Legenda</p>
+        <div class="legchips"><span><i class="es"></i>mão esquerda</span><span><i></i>mão direita</span></div>
+      </div>
+      <div class="grupo">
+        <button type="button" class="linha" data-abre="f1t"><span class="linha__ic">?</span><span class="linha__n">Saiba mais</span><span class="linha__seta">›</span></button>
+      </div>
+    </div>
+  </div>
+  <div class="verso">
+    <div><h6 class="s">Ganha</h6><p>É a <b>tradução literal do anexo 4</b>, e a única em que mexer num ajuste não fecha o menu: dá para ir regulando volume do acompanhamento e oitava enquanto a música roda. A barra fica com 49&nbsp;px de altura e <b>aguenta até 540&nbsp;px</b> de largura numa linha.</p></div>
+    <div><h6>Custa</h6><p>Aberta, a gaveta come <b>300&nbsp;px de largura</b> — justo o que a grade da voz precisa para mostrar mais compassos. No celular tem de virar folha de baixo, outro comportamento para manter.</p></div>
+  </div>
+</section>
+
+<!-- ================= OPÇÃO 4 ================= -->
+<section class="opcao" id="o4">
+  <div class="opcao__cabeca">
+    <span class="opcao__num">4</span>
+    <div>
+      <h2>Sem barra: cada controle junto do que ele controla</h2>
+      <p>A mais radical. A barra some por inteiro. A posição vira um <strong>fio de 3&nbsp;px no topo do palco</strong>, como num vídeo. O transporte vira a pílula flutuante que o violão já usa. E cada ajuste vai morar ao lado do que ele muda: oitava e timbre na régua de alturas, acompanhamento na faixa do acompanhamento, dedos e partitura junto ao teclado desenhado.</p>
+    </div>
+  </div>
+  <div class="tela" data-opcao="4">
+    <div class="tela__topo">
+      <div class="tela__titulo"><h3>O mar estava sereno</h3><span>Canto · aquecimento</span></div>
+      <div class="insts"><button type="button" aria-pressed="false">Violão</button><button type="button" aria-pressed="false">Teclado</button><button type="button" aria-pressed="true">Voz</button></div>
+      <button type="button" class="ic" data-abre="f1v" aria-label="Saiba mais">?</button>
+    </div>
+
+    <div class="corpo" data-inst="voz" style="height:368px">
+      <div class="barra-fina"><i></i><b>0:52</b></div>
+      <div class="canto-ctrl canto-ctrl--no" style="top:16px;left:8px;flex-direction:column;align-items:stretch;gap:5px;padding:7px 8px">
+        <span style="font-size:10px;font-weight:700;letter-spacing:.09em;text-transform:uppercase">Guia</span>
+        <span class="passo" style="gap:3px"><button type="button" style="width:24px;height:24px">−</button><output style="min-width:52px;font-size:11px">Original</output><button type="button" style="width:24px;height:24px">+</button></span>
+        <button type="button" style="height:24px;width:100%;font-size:11px">Voz original ⌄</button>
+      </div>
+      <div class="canto-ctrl canto-ctrl--ne"><button type="button" aria-pressed="false">Editar</button><button type="button" class="ic" aria-label="Volume">🔊</button></div>
+      <div class="canto-ctrl canto-ctrl--se" style="bottom:12px;right:12px"><span style="font-size:11px">Acomp.</span><button type="button" aria-pressed="true">Teclado</button><button type="button" class="ic" aria-label="Volume do acompanhamento">🔊</button></div>
+      <div class="pilula">
+        <button type="button" class="tocar tocar--p" aria-label="Tocar">▶</button>
+        <button type="button" class="ic" aria-label="Mais devagar">−</button>
+        <span class="trilha" style="width:110px;flex:0 0 110px"><i></i><b></b></span>
+        <button type="button" class="ic" aria-label="Mais rápido">+</button>
+        <output style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--texto);min-width:48px;text-align:center">1,00×</output>
+      </div>
+    </div>
+
+    <div class="corpo" data-inst="teclado" style="height:368px">
+      <div class="barra-fina"><i></i><b>Comp. 1</b></div>
+      <div class="canto-ctrl canto-ctrl--ne"><button type="button" class="ic" aria-label="Volume">🔊</button></div>
+      <div class="canto-ctrl canto-ctrl--se" style="bottom:66px;right:12px"><button type="button" aria-pressed="true">Dedos</button><button type="button" aria-pressed="false">Partitura</button></div>
+      <div class="pilula">
+        <button type="button" class="tocar tocar--p" aria-label="Tocar">▶</button>
+        <button type="button" class="ic">−</button>
+        <span class="trilha" style="width:110px;flex:0 0 110px"><i></i><b></b></span>
+        <button type="button" class="ic">+</button>
+        <output style="font-family:var(--mono);font-size:13px;font-weight:700;color:var(--texto);min-width:48px;text-align:center">1,00×</output>
+      </div>
+    </div>
+  </div>
+  <div class="verso">
+    <div><h6 class="s">Ganha</h6><p>O palco cresce <b>uns 90&nbsp;px de altura</b> — barra e rodapé somados. Cada controle fica a um gesto curto do que ele muda, e a tela de voz passa a parecer um instrumento, não um formulário.</p></div>
+    <div><h6>Custa</h6><p>É a <b>maior reescrita</b> das quatro e a mais difícil de descobrir: controles espalhados não se leem numa varredura. Flutuantes sobre a grade também tapam notas em telas baixas.</p></div>
+  </div>
+</section>
+
+<!-- ================= FECHO ================= -->
+<section class="fecho">
+  <h2>Em resumo</h2>
+  <p>As larguras da terceira coluna foram medidas nesta própria maquete, na barra da tela de voz: é a largura abaixo da qual a barra deixa de caber numa linha. As quatro resolvem o rodapé do mesmo jeito — ele vira a folha “Saiba mais”, agrupada por assunto, aberta pelo <code style="font-family:var(--mono);font-size:12.5px;background:var(--painel-alto);padding:2px 6px;border-radius:5px">?</code> do topo e pela última linha dos ajustes. A diferença está em quanto de estado continua visível na barra.</p>
+  <table>
+    <thead><tr><th>Opção</th><th>Peças na barra</th><th>Numa linha até</th><th>Estado visível</th><th>Trabalho</th><th>Melhor quando</th></tr></thead>
+    <tbody>
+      <tr><td>Hoje</td><td>8 (voz) / 6 (teclado)</td><td>não cabe</td><td>tudo</td><td>—</td><td>—</td></tr>
+      <tr><td>1 · Transporte + Ajustes</td><td><b>6</b></td><td><b>670&nbsp;px</b></td><td>só transporte</td><td>médio</td><td>você quer um só lugar para tudo e aceita abrir o painel</td></tr>
+      <tr><td>2 · Fichas de estado</td><td>7</td><td>1060&nbsp;px</td><td><b>o que muda no estudo</b></td><td>médio</td><td>oitava, guia e acompanhamento mudam toda hora</td></tr>
+      <tr><td>3 · Gaveta fixa</td><td><b>5</b></td><td><b>540&nbsp;px</b></td><td>na gaveta, se aberta</td><td>médio‑alto</td><td>você regula várias coisas seguidas, sem parar a música</td></tr>
+      <tr><td>4 · Sem barra</td><td><b>0</b></td><td>—</td><td>junto de cada coisa</td><td>alto</td><td>o palco é o que importa e você já conhece a tela</td></tr>
+    </tbody>
+  </table>
+  <div class="aviso">
+    <b>Minha leitura:</b> eu começaria pela <b>1</b>. Era a 2 que parecia melhor no papel — ela mantém à vista os três ajustes que você mexe cantando —, mas a medida acima desmente: a barra da voz com fichas só cabe numa linha acima de 1060&nbsp;px, então num notebook de 13&quot; ela volta a ter duas linhas, que é justamente o problema. A 1 aguenta até 670&nbsp;px e serve de base para o celular sem um segundo layout. Se a oitava mudar demais no aquecimento a ponto de incomodar, dá para promover <i>só ela</i> para a barra na tela de voz — uma ficha, não três — e isso é uma linha de CSS depois. A 3 é a mais fiel ao anexo 4 e a melhor para quem regula várias coisas seguidas; a 4 é a mais bonita e a mais cara, e eu deixaria para depois de a 1 estar no ar.
+    <br><br>
+    <b>Nada disso foi aplicado ao site.</b> Este arquivo é só a maquete — <code style="font-family:var(--mono);font-size:12.5px">opcoes-layout.html</code>, na raiz do projeto. Escolhida a direção, eu implemento em <code style="font-family:var(--mono);font-size:12.5px">index.html</code> e <code style="font-family:var(--mono);font-size:12.5px">style.css</code> e apago este arquivo.
+  </div>
+</section>
+
+</main>
+
+<script>
+(function(){
+  /* --- troca de instrumento --- */
+  var troca = document.getElementById('troca');
+  troca.addEventListener('click', function(e){
+    var b = e.target.closest('button[data-ver]'); if(!b) return;
+    troca.querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x===b)); });
+    document.body.className = 'ver-' + b.dataset.ver;
+    sincronizarTopo(b.dataset.ver);
+    fecharTudo();
+    requestAnimationFrame(posGaveta);
+  });
+
+  /* O alternador de cada maquete segue o alternador da página */
+  function sincronizarTopo(ver){
+    var nome = ver === 'voz' ? 'Voz' : 'Teclado';
+    document.querySelectorAll('.insts button').forEach(function(x){
+      x.setAttribute('aria-pressed', String(x.textContent.trim() === nome));
+    });
+    document.querySelectorAll('.tela__titulo').forEach(function(t){
+      t.querySelector('span').textContent = ver === 'voz' ? 'Canto · aquecimento' : 'Teclado · mão direita e esquerda';
+    });
+  }
+
+  /* --- abrir e fechar painéis, gavetas e folhas --- */
+  function fecharTudo(menos){
+    document.querySelectorAll('.painel, .folha').forEach(function(p){
+      if(p!==menos) p.hidden = true;
+    });
+    document.querySelectorAll('[data-abre][aria-expanded]').forEach(function(b){
+      b.setAttribute('aria-expanded','false');
+    });
+  }
+  document.addEventListener('click', function(e){
+    var fecha = e.target.closest('[data-fecha]');
+    if(fecha){
+      var alvo = fecha.closest('.painel, .folha, .gaveta');
+      if(alvo && alvo.classList.contains('gaveta')) gaveta(alvo, false);
+      else if(alvo){ alvo.hidden = true; }
+      return;
+    }
+    var botao = e.target.closest('[data-abre]');
+    if(botao){
+      var alvo2 = document.getElementById(botao.dataset.abre);
+      if(!alvo2) return;
+      if(alvo2.classList.contains('gaveta')){
+        gaveta(alvo2, alvo2.classList.contains('gaveta--off'));
+        return;
+      }
+      var vaiAbrir = alvo2.hidden;
+      fecharTudo(vaiAbrir ? alvo2 : null);
+      alvo2.hidden = !vaiAbrir;
+      if(vaiAbrir && alvo2.classList.contains('painel')) ancorar(alvo2, botao);
+      if(botao.hasAttribute('aria-expanded')) botao.setAttribute('aria-expanded', String(vaiAbrir));
+      return;
+    }
+    var liga = e.target.closest('[data-liga], .chip--liga');
+    if(liga){ liga.setAttribute('aria-pressed', liga.getAttribute('aria-pressed')==='true' ? 'false' : 'true'); return; }
+    if(!e.target.closest('.painel, .folha, .gaveta')) fecharTudo();
+  });
+  function gaveta(g, abrir){
+    g.classList.toggle('gaveta--off', !abrir);
+    var tela = g.closest('.tela');
+    tela.querySelectorAll('.corpo[data-inst="' + g.dataset.inst + '"]').forEach(function(c){
+      c.style.paddingRight = abrir ? '296px' : '0';
+    });
+    var b = tela.querySelector('[data-abre="' + g.id + '"]');
+    if(b) b.setAttribute('aria-pressed', String(abrir));
+    posGaveta();
+  }
+
+  /* A gaveta começa abaixo da barra, para a barra continuar inteira */
+  function posGaveta(){
+    document.querySelectorAll('.gaveta').forEach(function(g){
+      var barra = g.closest('.tela').querySelector('.b[data-inst="' + g.dataset.inst + '"]');
+      if(barra && barra.offsetHeight) g.style.top = (barra.offsetTop + barra.offsetHeight) + 'px';
+    });
+  }
+
+  function ancorar(painel, botao){
+    var tela = painel.closest('.tela');
+    if(!tela) return;
+    var t = tela.getBoundingClientRect(), b = botao.getBoundingClientRect();
+    var larg = painel.offsetWidth || 316;
+    var esq = b.left - t.left;
+    if(painel.classList.contains('painel--topo')) esq = b.right - t.left - larg;
+    esq = Math.max(10, Math.min(esq, t.width - larg - 10));
+    painel.style.left = esq + 'px';
+    painel.style.right = 'auto';
+    painel.style.top = (b.bottom - t.top + 7) + 'px';
+    painel.style.maxHeight = (t.height - (b.bottom - t.top) - 17) + 'px';
+  }
+
+  document.addEventListener('keydown', function(e){ if(e.key==='Escape') fecharTudo(); });
+
+  /* --- palcos falsos --- */
+  var NOMES = ['C5','B4','A4','G4','F4','E4','D4'];
+  var SIL = [[2,'O'],[9,'mar'],[18,'es'],[25,'ta'],[33,'va'],[42,'se'],[52,'re'],[62,'no'],[74,'e'],[83,'o']];
+  var BARRAS = [
+    [3,2,7],[2,9,6],[4,17,7],[3,25,6],[2,33,7],[4,42,8],[3,52,8],[1,62,10],[2,74,7],[3,83,9],[4,94,5]
+  ];
+  function palcoVoz(){
+    var h = '<div class="voz"><div class="voz__nomes">';
+    NOMES.forEach(function(n){ h += '<div class="voz__nome">'+n+'</div>'; });
+    h += '</div><div class="voz__grade">';
+    NOMES.forEach(function(n,i){
+      h += '<span class="voz__faixa" style="top:'+((i+1)*100/NOMES.length)+'%"></span>';
+    });
+    SIL.forEach(function(s){
+      h += '<span class="voz__sil" style="left:'+s[0]+'%">'+s[1]+'</span>';
+    });
+    BARRAS.forEach(function(b){
+      var est = b[1]+b[2] < 30 ? ' pa' : (b[1] <= 30 && b[1]+b[2] >= 30 ? ' ag' : '');
+      var topo = 22 + b[0]*(78/NOMES.length);
+      h += '<span class="voz__n'+est+'" style="top:'+topo+'%;left:'+b[1]+'%;width:'+b[2]+'%"></span>';
+    });
+    h += '<span class="voz__leitura"></span></div></div>';
+    return h;
+  }
+  var TECN = [
+    [6,4,18,'3',0],[20,12,14,'1',1],[34,30,22,'2',0],[48,20,16,'4',1],[62,46,12,'5',0],
+    [10,60,20,'2',0],[26,72,14,'1',1],[44,84,18,'3',0],[58,8,10,'1',1],[70,38,16,'2',0],
+    [78,64,12,'4',0],[88,22,14,'5',1]
+  ];
+  function palcoTec(){
+    var h = '<div class="tec"><div class="tec__rolo">';
+    TECN.forEach(function(n){
+      h += '<span class="tec__n'+(n[4]?' e':'')+'" style="left:'+n[0]+'%;top:'+n[1]+'%;width:6%;height:'+n[2]+'px"><span>'+n[3]+'</span></span>';
+    });
+    h += '</div><div class="tec__linha"></div><div class="tec__teclas">';
+    for(var i=0;i<16;i++){
+      var on = (i===4) ? ' on' : (i===9 ? ' one' : '');
+      h += '<span class="tec__b'+on+'"></span>';
+    }
+    [4.2,10.5,23,29.3,35.6,48.4,54.7,67.2,73.5,79.8].forEach(function(l){
+      h += '<span class="tec__p" style="left:'+l+'%"></span>';
+    });
+    h += '</div></div>';
+    return h;
+  }
+  document.querySelectorAll('.corpo[data-inst="voz"]').forEach(function(c){ c.insertAdjacentHTML('afterbegin', palcoVoz()); });
+  document.querySelectorAll('.corpo[data-inst="teclado"]').forEach(function(c){ c.insertAdjacentHTML('afterbegin', palcoTec()); });
+
+  sincronizarTopo('voz');
+
+  /* na opção 3 a gaveta já começa aberta, logo abaixo da barra */
+  posGaveta();
+  window.addEventListener('resize', posGaveta);
+})();
+</script>
+</body>
+</html>
