@@ -401,8 +401,19 @@
    * não esperar por um arquivo que quase nunca existe; se ela vier, a tela é montada de novo.
    */
   const letrasPedidas = new Map();
+  function temSilaba(voz) {
+    const texto = Array.isArray(voz.notas) ? voz.notas.join(' ') : String(voz.notas || '');
+    // O "~" da ligadura também ocupa o quarto campo, e não é sílaba: as músicas têm dezenas
+    // deles e nenhuma letra, então contá-los faria a letra nunca ser pedida.
+    return texto.trim().split(/\s+/).some((n) => {
+      const silaba = n.split(':')[3];
+      return Boolean(silaba) && silaba !== '~';
+    });
+  }
   function letraLocal(voz) {
-    if (!voz || voz.comLetra) return Promise.resolve(false);
+    // Os exercícios já trazem a sílaba no próprio arquivo: pedir letra para eles seria um
+    // 404 à toa em toda abertura. Só as músicas, que foram extraídas por altura, ficam sem.
+    if (!voz || voz.comLetra || temSilaba(voz)) return Promise.resolve(false);
     if (!letrasPedidas.has(voz.id)) {
       letrasPedidas.set(voz.id, fetch('musicas/' + voz.id + '-voz-letra.json', { cache: 'no-store' })
         .then((r) => (r.ok ? r.json() : null))

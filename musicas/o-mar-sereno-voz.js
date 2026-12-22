@@ -43,6 +43,18 @@
   titulo: 'O mar estava sereno',
   artista: 'Exercício de canto',
   tom: 'Sol#2 subindo até Ré#3, um semitom por repetição',
+  // Render do OpenUtau (voz Umidaji, fonemizador DIFFS PT) feito a partir de
+  // projects/cifra-horizontal/spike-voz-cantada/o-mar-sereno.mid do second-brain.
+  // É a primeira voz do site que canta frase, e não uma sílaba repetida; três das
+  // oito sílabas precisaram que o fonema fosse escrito à mão, porque a sílaba
+  // solta perde o contexto da palavra: "re" e "se" de "sereno" e o "mar".
+  // O guia instalar-openutau.md conta o que foi ouvido e o que só foi escolhido.
+  // Medido: o áudio começa em 0,000 s, onde está a primeira nota, e dura 143,7 s
+  // contra os 143,6 s da melodia — então não há deslocamento a declarar.
+  // O arquivo fica só nesta máquina: a licença da voz não permite redistribuí-la.
+  // Sem ele a opção some e a guia suave continua valendo.
+  audio: 'o-mar-sereno-voz.wav',
+  audioRotulo: 'Voz cantada',
   acompanhamento: { teclado: { inicio: 0, passo: 0.375, transpor: 0 } },
   notas: [
       /*  1 */ '0.000:0.375:44:o 0.375:0.750:44:mar 1.125:0.375:46:es 1.500:0.375:47:ta 1.875:0.375:46:va 2.250:0.375:44:se 2.625:1.125:51:re 3.750:0.750:51:no 4.500:0.375:51:se 4.875:0.750:52:re 5.625:0.375:54:no 6.000:0.375:54:es 6.375:0.375:56:ta 6.750:0.375:54:va 7.125:0.375:52:o 7.500:1.125:51:mar 9.000:0.375:51:o 9.375:0.750:49:mar 10.125:0.375:51:es 10.500:0.375:51:ta 10.875:0.375:49:va 11.250:0.375:47:se 11.625:1.125:46:re 12.750:0.750:47:no 13.500:0.375:47:se 13.875:0.750:46:re 14.625:0.375:47:no 15.000:0.375:49:es 15.375:0.375:49:ta 15.750:0.375:47:va 16.125:0.375:47:o 16.500:1.125:44:mar',
