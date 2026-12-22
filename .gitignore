@@ -2,3 +2,7 @@
 musicas/*.m4a
 musicas/*.mp3
 musicas/*.wav
+
+# Letra de cada nota: tambem protegida por direito autoral (ver o README).
+# Sem estes arquivos a tela de voz fica sem letra, e nada mais muda.
+musicas/*-voz-letra.json
