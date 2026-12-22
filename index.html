@@ -29,7 +29,7 @@
     };
   </script>
 
-  <link rel="stylesheet" href="style.css?v=1e1d77c3">
+  <link rel="stylesheet" href="style.css?v=9475a6ec">
 </head>
 <body>
   <div class="app">
@@ -53,6 +53,9 @@
       <button type="button" class="botao botao--icone" id="tela-cheia" aria-pressed="false" aria-label="Tela cheia" hidden>
         <svg class="icone-entrar" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9V4h5"></path><path d="M20 9V4h-5"></path><path d="M4 15v5h5"></path><path d="M20 15v5h-5"></path></svg>
         <svg class="icone-sair" aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4v5H4"></path><path d="M15 4v5h5"></path><path d="M9 20v-5H4"></path><path d="M15 20v-5h5"></path></svg>
+      </button>
+      <button type="button" class="botao botao--icone" id="ajuda" aria-expanded="false" aria-controls="folha-ajuda" aria-label="Saiba mais sobre esta tela">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"></circle><path d="M9.6 9.4a2.5 2.5 0 0 1 4.9.6c0 1.7-2.5 2.2-2.5 3.8"></path><path d="M12 17.3h.01"></path></svg>
       </button>
       <button type="button" class="botao" id="botao-rolagem" aria-expanded="false" aria-controls="controle">
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h14"></path><path d="M13 6l6 6-6 6"></path></svg>
@@ -104,14 +107,39 @@
           </button>
           <input type="range" id="volume" aria-label="Volume" min="0" max="100" step="1" value="70">
         </div>
-        <div class="modos" id="modos" role="group" aria-label="Como as notas aparecem">
-          <button type="button" data-modo="rolo" aria-pressed="true">Notas descendo</button>
-          <button type="button" data-modo="partitura" aria-pressed="false">Partitura</button>
+        <button type="button" class="chip" id="ajustes-teclado-botao" aria-expanded="false" aria-controls="ajustes-teclado">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h10"></path><path d="M19 7h2"></path><path d="M3 17h4"></path><path d="M13 17h8"></path><circle cx="16" cy="7" r="2.3"></circle><circle cx="9" cy="17" r="2.3"></circle></svg> <span class="chip__texto">Ajustes</span> <svg class="chip__seta" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+      </div>
+
+      <!-- Ajustes do teclado: tudo o que se escolhe antes de tocar, fora da barra -->
+      <div class="ajustes" id="ajustes-teclado" role="group" aria-label="Ajustes do teclado" hidden>
+        <div class="ajustes__grupo">
+          <p class="ajustes__titulo" id="rotulo-modo">Tela</p>
+          <div class="ajustes__linha">
+            <span class="ajustes__nome">Modo</span>
+            <div class="modos" id="modos" role="group" aria-label="Como as notas aparecem">
+              <button type="button" data-modo="rolo" aria-pressed="true">Notas descendo</button>
+              <button type="button" data-modo="partitura" aria-pressed="false">Partitura</button>
+            </div>
+          </div>
+          <button type="button" class="ajustes__linha ajustes__chave" id="dedos" aria-pressed="true">
+            <span class="ajustes__nome">Dedo sugerido</span>
+            <span class="chave" aria-hidden="true"></span>
+          </button>
         </div>
-        <button type="button" class="alternar" id="dedos" aria-pressed="true">Dedos</button>
-        <div class="palco__legenda">
-          <span><i class="amostra amostra--esquerda" aria-hidden="true"></i>Mão esquerda</span>
-          <span><i class="amostra amostra--direita" aria-hidden="true"></i>Mão direita</span>
+        <div class="ajustes__grupo">
+          <p class="ajustes__titulo">Legenda</p>
+          <div class="palco__legenda">
+            <span><i class="amostra amostra--esquerda" aria-hidden="true"></i>Mão esquerda</span>
+            <span><i class="amostra amostra--direita" aria-hidden="true"></i>Mão direita</span>
+          </div>
+        </div>
+        <div class="ajustes__grupo">
+          <button type="button" class="ajustes__linha ajustes__saiba" data-saiba>
+            <span class="ajustes__nome">Saiba mais sobre esta tela</span>
+            <span class="ajustes__seta" aria-hidden="true">›</span>
+          </button>
         </div>
       </div>
       <div class="rolo" id="rolo" role="img" aria-label="Notas descendo em direção ao teclado">
@@ -169,12 +197,6 @@
           <span><output id="voz-tempo">0:00</output> de <span id="voz-total">0:00</span></span>
           <input type="range" id="voz-posicao" min="0" max="0" step="1" value="0" aria-label="Posição na música">
         </label>
-        <div class="oitava" role="group" aria-label="Oitava da guia">
-          <span>Oitava</span>
-          <button type="button" id="voz-oitava-menos" aria-label="Guia uma oitava abaixo">−</button>
-          <output id="voz-oitava" aria-live="polite">Original</output>
-          <button type="button" id="voz-oitava-mais" aria-label="Guia uma oitava acima">+</button>
-        </div>
         <div class="som" role="group" aria-label="Som da guia">
           <button type="button" class="som__mudo" id="voz-mudo" aria-pressed="false" aria-label="Silenciar a guia">
             <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
@@ -182,19 +204,87 @@
           </button>
           <input type="range" id="voz-volume" aria-label="Volume da guia" min="0" max="100" step="1" value="70">
         </div>
-        <!-- Tipo da guia: som sintetizado simples, guia suave (legato, vibrato e timbre de vogal)
-             ou a voz original da gravação, que só aparece quando a música traz o áudio (versão local) -->
-        <label class="seletor-guia">Guia
-          <select id="voz-guia-tipo">
-            <option value="sintetizado">Sintetizado</option>
-            <option value="suave" selected>Guia suave</option>
-          </select>
-        </label>
-        <button type="button" class="alternar" id="voz-editar" aria-pressed="false">Editar</button>
-        <div class="palco__legenda canto__legenda">
-          <span><i class="amostra-voz" aria-hidden="true"></i>a cantar</span>
-          <span><i class="amostra-voz amostra-voz--agora" aria-hidden="true"></i>agora</span>
-          <span><i class="amostra-voz amostra-voz--passada" aria-hidden="true"></i>já cantada</span>
+        <button type="button" class="chip" id="ajustes-voz-botao" aria-expanded="false" aria-controls="ajustes-voz">
+          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 7h10"></path><path d="M19 7h2"></path><path d="M3 17h4"></path><path d="M13 17h8"></path><circle cx="16" cy="7" r="2.3"></circle><circle cx="9" cy="17" r="2.3"></circle></svg> <span class="chip__texto">Ajustes</span> <svg class="chip__seta" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"></path></svg>
+        </button>
+      </div>
+
+      <!-- Ajustes da voz: a guia, o acompanhamento e a edição, fora da barra -->
+      <div class="ajustes" id="ajustes-voz" role="group" aria-label="Ajustes da voz" hidden>
+        <div class="ajustes__grupo">
+          <p class="ajustes__titulo">A guia</p>
+          <div class="ajustes__linha">
+            <span class="ajustes__nome">Oitava</span>
+            <div class="oitava" role="group" aria-label="Oitava da guia">
+              <button type="button" id="voz-oitava-menos" aria-label="Guia uma oitava abaixo">−</button>
+              <output id="voz-oitava" aria-live="polite">Original</output>
+              <button type="button" id="voz-oitava-mais" aria-label="Guia uma oitava acima">+</button>
+            </div>
+          </div>
+          <!-- Tipo da guia: som sintetizado simples, guia suave (legato, vibrato e timbre de vogal)
+               ou a voz original da gravação, que só aparece quando a música traz o áudio (versão local) -->
+          <label class="ajustes__linha">
+            <span class="ajustes__nome">Timbre</span>
+            <select id="voz-guia-tipo">
+              <option value="sintetizado">Sintetizado</option>
+              <option value="suave" selected>Guia suave</option>
+            </select>
+          </label>
+        </div>
+
+        <!-- Acompanhamento: a versão de teclado da música, ou a própria gravação sem o canto -->
+        <div class="ajustes__grupo" id="voz-acomp-grupo">
+          <p class="ajustes__titulo">Acompanhamento</p>
+          <div class="ajustes__linha">
+            <span class="ajustes__nome">Fonte</span>
+            <div class="acomp__opcoes" id="voz-acomp-opcoes" role="group" aria-label="Acompanhamento">
+              <button type="button" data-acomp="teclado" aria-pressed="true">Teclado</button>
+              <button type="button" data-acomp="gravado" aria-pressed="false" hidden>Violão da aula</button>
+              <button type="button" data-acomp="nenhum" aria-pressed="false">Nenhum</button>
+            </div>
+          </div>
+          <div class="ajustes__linha">
+            <span class="ajustes__nome">Volume</span>
+            <div class="som acomp__som" role="group" aria-label="Som do acompanhamento">
+              <button type="button" class="som__mudo" id="voz-acomp-mudo" aria-pressed="false" aria-label="Silenciar o acompanhamento">
+                <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg><svg class="icone-mudo" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M16 9.5l5 5"></path><path d="M21 9.5l-5 5"></path></svg>
+              </button>
+              <input type="range" id="voz-acomp-volume" aria-label="Volume do acompanhamento" min="0" max="100" step="1" value="55">
+            </div>
+          </div>
+          <p class="ajustes__aviso" id="voz-acomp-transposicao" hidden></p>
+        </div>
+
+        <div class="ajustes__grupo">
+          <p class="ajustes__titulo">Tela</p>
+          <button type="button" class="ajustes__linha ajustes__chave" id="voz-editar" aria-pressed="false">
+            <span class="ajustes__nome">Editar a melodia</span>
+            <span class="chave" aria-hidden="true"></span>
+          </button>
+        </div>
+
+        <div class="ajustes__grupo">
+          <p class="ajustes__titulo">Legenda</p>
+          <div class="palco__legenda canto__legenda">
+            <span><i class="amostra-voz" aria-hidden="true"></i>a cantar</span>
+            <span><i class="amostra-voz amostra-voz--agora" aria-hidden="true"></i>agora</span>
+            <span><i class="amostra-voz amostra-voz--passada" aria-hidden="true"></i>já cantada</span>
+          </div>
+          <div class="palco__legenda acomp__legenda--faixa">
+            <span><i class="amostra-tira amostra-tira--direita" aria-hidden="true"></i>acomp., mão direita</span>
+            <span><i class="amostra-tira amostra-tira--esquerda" aria-hidden="true"></i>acomp., mão esquerda</span>
+          </div>
+          <div class="palco__legenda acomp__legenda--fundo">
+            <span><i class="amostra-acomp" aria-hidden="true"></i>acompanhamento</span>
+            <span><i class="amostra-acomp amostra-acomp--agora" aria-hidden="true"></i>soando agora</span>
+          </div>
+        </div>
+
+        <div class="ajustes__grupo">
+          <button type="button" class="ajustes__linha ajustes__saiba" data-saiba>
+            <span class="ajustes__nome">Saiba mais sobre esta tela</span>
+            <span class="ajustes__seta" aria-hidden="true">›</span>
+          </button>
         </div>
       </div>
       <!-- Modo de edição: corrigir, criar e excluir notas na própria tela -->
@@ -232,25 +322,6 @@
             <div class="acomp__notas" id="voz-acomp-notas" aria-hidden="true"></div>
             <div class="canto__notas" id="voz-notas"></div>
           </div>
-          <!-- Controles do acompanhamento: a versão de teclado, ou a própria gravação sem o canto -->
-          <div class="acomp__barra" id="voz-acomp-barra">
-            <span class="acomp__titulo">Acompanhamento</span>
-            <div class="acomp__opcoes" id="voz-acomp-opcoes" role="group" aria-label="Acompanhamento">
-              <button type="button" data-acomp="teclado" aria-pressed="true">Teclado</button>
-              <button type="button" data-acomp="gravado" aria-pressed="false" hidden>Violão da aula</button>
-              <button type="button" data-acomp="nenhum" aria-pressed="false">Nenhum</button>
-            </div>
-            <span class="acomp__transposicao" id="voz-acomp-transposicao" hidden></span>
-            <div class="som acomp__som" role="group" aria-label="Som do acompanhamento">
-              <button type="button" class="som__mudo" id="voz-acomp-mudo" aria-pressed="false" aria-label="Silenciar o acompanhamento">
-                <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
-                <svg class="icone-mudo" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M16 9.5l5 5"></path><path d="M21 9.5l-5 5"></path></svg>
-              </button>
-              <input type="range" id="voz-acomp-volume" aria-label="Volume do acompanhamento" min="0" max="100" step="1" value="55">
-            </div>
-            <span class="acomp__legenda acomp__legenda--faixa"><span><i class="amostra-tira amostra-tira--direita" aria-hidden="true"></i>mão direita</span><span><i class="amostra-tira amostra-tira--esquerda" aria-hidden="true"></i>mão esquerda</span></span>
-            <span class="acomp__legenda acomp__legenda--fundo"><span><i class="amostra-acomp" aria-hidden="true"></i>acompanhamento</span><span><i class="amostra-acomp amostra-acomp--agora" aria-hidden="true"></i>soando agora</span></span>
-          </div>
           <!-- No modo normal, o acompanhamento tem faixa própria; no de edição, vai para o fundo da grade -->
           <div class="acomp__rolo" id="voz-acomp-rolo" role="img" aria-label="Notas do acompanhamento de teclado, no mesmo tempo da melodia">
             <div class="acomp__faixa" id="voz-acomp-faixa"></div>
@@ -268,14 +339,16 @@
         <svg class="icone-tocar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l13-7.5z"></path></svg>
         <svg class="icone-pausar" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M6 4.5h4.5v15H6zM13.5 4.5H18v15h-4.5z"></path></svg>
       </button>
-      <button type="button" class="controle__icone" id="mais-devagar" aria-label="Mais devagar">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
-      </button>
-      <input type="range" id="velocidade" aria-label="Velocidade da rolagem" min="0.25" max="4" step="0.25" value="1">
-      <button type="button" class="controle__icone" id="mais-rapido" aria-label="Mais rápido">
-        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
-      </button>
-      <output class="controle__valor" id="valor-velocidade" for="velocidade" aria-live="polite">1,00×</output>
+      <div class="controle__passo">
+        <button type="button" class="controle__icone" id="mais-devagar" aria-label="Mais devagar">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path></svg>
+        </button>
+        <input type="range" id="velocidade" aria-label="Velocidade da rolagem" min="0.25" max="4" step="0.25" value="1">
+        <button type="button" class="controle__icone" id="mais-rapido" aria-label="Mais rápido">
+          <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 12h14"></path><path d="M12 5v14"></path></svg>
+        </button>
+        <output class="controle__valor" id="valor-velocidade" for="velocidade" aria-live="polite">1,00×</output>
+      </div>
       <button type="button" class="controle__timbre" id="timbre-violao" aria-label="Timbre: nylon. Trocar para aço" hidden>Nylon</button>
       <button type="button" class="controle__icone som__mudo" id="som-violao" aria-pressed="false" aria-label="Silenciar" hidden>
         <svg class="icone-som" aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z" fill="currentColor"></path><path d="M15.5 9a4.2 4.2 0 0 1 0 6"></path><path d="M18 6.5a8 8 0 0 1 0 11"></path></svg>
@@ -287,32 +360,62 @@
       </button>
     </div>
 
-    <footer class="rodape" id="rodape-inicio" hidden>
-      <span>Toque no instrumento para abrir a música nele.</span>
-      <span>O filtro mostra só as músicas que já têm aquele instrumento.</span>
-      <span id="rodape-inicio-icones">Os ícones são violão, teclado e voz, na mesma ordem em todas as linhas.</span>
-    </footer>
-    <footer class="rodape" id="rodape-violao">
-      <span>Role o mouse ou use as setas ← → do teclado para avançar na música.</span>
-      <span>h = hammer-on · p = pull-off · ↓ para baixo · ↑ para cima</span>
-      <span>Nas tablaturas com ritmo, a reprodução toca as notas e muda a cor de cada número. Sons de violão de nylon e de aço: FluidR3_GM, licença CC BY 3.0.</span>
-    </footer>
-    <footer class="rodape" id="rodape-teclado" hidden>
-      <span>A nota é tocada quando a barra encosta no teclado ou, na partitura, quando chega à linha de leitura.</span>
-      <span>O número é o dedo sugerido: 1 é o polegar e 5 é o mínimo.</span>
-      <span>Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
-      <span>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</span>
-    </footer>
-    <footer class="rodape" id="rodape-voz" hidden>
-      <span>Cante a nota quando a barra encostar na linha branca e segure enquanto ela passa.</span>
-      <span>A vírgula no alto marca onde respirar.</span>
-      <span>Clique no nome de uma nota, à esquerda, para destacar a linha dela e ouvir a altura.</span>
-      <span>Na linha Letra, o traço embaixo de cada sílaba dura o mesmo que a nota, e o que já foi cantado muda de cor. Clicar em uma sílaba escolhe a nota.</span>
-      <span>Um traço fino entre duas barras liga notas da mesma sílaba: a voz muda de nota sem começar outra sílaba.</span>
-      <span>O acompanhamento toca embaixo, com volume próprio: a versão de teclado da música, ou a própria gravação sem o canto, quando o áudio está no computador. Som de piano: FluidR3_GM, licença CC BY 3.0.</span>
-      <span>Role o mouse sobre as notas, arraste ou use a barra de posição para percorrer a música.</span>
-      <span class="rodape__edicao">Em Editar: o acompanhamento aparece em roxo no fundo da grade, na oitava da voz; clique na nota ou na ficha da letra escolhe a nota, arrastar muda o tempo e a altura, a ponta direita estica, dois cliques no vazio criam uma nota. Setas movem, Shift + setas esticam, Delete exclui, Ctrl+Z desfaz.</span>
-    </footer>
+    <!-- Saiba mais: o que antes ficava no rodapé, agrupado por assunto e aberto pelo "?" do topo -->
+    <aside class="folha" id="folha-ajuda" aria-labelledby="folha-titulo" hidden>
+      <div class="folha__topo">
+        <h2 id="folha-titulo">Saiba mais</h2>
+        <button type="button" class="botao botao--icone" id="folha-fechar" aria-label="Fechar">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12"></path><path d="M18 6L6 18"></path></svg>
+        </button>
+      </div>
+
+      <div class="folha__corpo" id="folha-corpo">
+        <section data-tela="inicio" hidden>
+          <h3>Escolher a música</h3>
+          <p>Toque no instrumento para abrir a música nele.</p>
+          <p>O filtro mostra só as músicas que já têm aquele instrumento.</p>
+          <p>Os ícones são violão, teclado e voz, na mesma ordem em todas as linhas.</p>
+        </section>
+
+        <section data-tela="violao" hidden>
+          <h3>Navegar</h3>
+          <p>Role o mouse ou use as setas <b>←</b> e <b>→</b> do teclado para avançar na música.</p>
+          <p>O botão <b>Rolagem</b>, no topo, abre o controle de rolagem automática.</p>
+          <h3>Ler a tablatura</h3>
+          <p><b>h</b> = hammer-on · <b>p</b> = pull-off · <b>↓</b> para baixo · <b>↑</b> para cima</p>
+          <p>Nas tablaturas com ritmo, a reprodução toca as notas e muda a cor de cada número.</p>
+          <p class="folha__creditos">Sons de violão de nylon e de aço: FluidR3_GM, licença CC BY 3.0.</p>
+        </section>
+
+        <section data-tela="teclado" hidden>
+          <h3>Como tocar</h3>
+          <p>A nota é tocada quando a barra encosta no teclado ou, na partitura, quando chega à <b>linha de leitura</b>.</p>
+          <p>O número é o <b>dedo sugerido</b>: 1 é o polegar e 5 é o mínimo. Dá para escondê-lo em Ajustes.</p>
+          <h3>Navegar</h3>
+          <p>Role o mouse sobre as notas ou arraste a barra de compasso para percorrer a música.</p>
+          <p class="folha__creditos">Som de piano: FluidR3_GM, licença CC BY 3.0.</p>
+        </section>
+
+        <section data-tela="voz" hidden>
+          <h3>Como cantar</h3>
+          <p>Cante a nota quando a barra encostar na <b>linha branca</b> e segure enquanto ela passa.</p>
+          <p>A <b>vírgula</b> no alto marca onde respirar.</p>
+          <p>Um <b>traço fino</b> entre duas barras liga notas da mesma sílaba: a voz muda de nota sem começar outra sílaba.</p>
+          <h3>A linha Letra</h3>
+          <p>O traço embaixo de cada sílaba dura o mesmo que a nota, e o que já foi cantado muda de cor. Clicar em uma sílaba escolhe a nota.</p>
+          <h3>Navegar</h3>
+          <p>Role o mouse sobre as notas, arraste, ou use a barra de posição.</p>
+          <p>Clique no <b>nome de uma nota</b>, à esquerda, para destacar a linha dela e ouvir a altura.</p>
+          <h3>Acompanhamento</h3>
+          <p>Toca embaixo, com volume próprio: a versão de teclado da música, ou a própria gravação sem o canto, quando o áudio está no computador. A fonte e o volume ficam em <b>Ajustes</b>.</p>
+          <h3>Editar a melodia</h3>
+          <p>Ligue <b>Editar a melodia</b> em Ajustes. O acompanhamento passa a aparecer em roxo no fundo da grade, na oitava da voz.</p>
+          <p>Clicar na nota ou na ficha da letra escolhe a nota, arrastar muda o tempo e a altura, a ponta direita estica, dois cliques no vazio criam uma nota.</p>
+          <p>Setas movem, <b>Shift + setas</b> esticam, <b>Delete</b> exclui, <b>Ctrl+Z</b> desfaz.</p>
+          <p class="folha__creditos">Som de piano: FluidR3_GM, licença CC BY 3.0.</p>
+        </section>
+      </div>
+    </aside>
   </div>
 
   <script src="acordes.js?v=ffe6847f"></script>
@@ -337,7 +440,7 @@
   <script src="musicas/all-of-me-voz.js?v=2ae6fa07"></script>
   <script src="musicas/canto-agudos-voz.js?v=3f88446f"></script>
   <script src="musicas/o-mar-sereno-voz.js?v=b135f689"></script>
-  <script src="voz.js?v=23a0dba3"></script>
-  <script src="app.js?v=5acc5a75"></script>
+  <script src="voz.js?v=84e21f19"></script>
+  <script src="app.js?v=f8c6fbf6"></script>
 </body>
 </html>
