@@ -465,14 +465,10 @@
     canto.hidden = !naVoz;
     definirTela(instrumento);
 
-    // No teclado e na voz, a caixa flutuante cobriria as notas: o controle abre a
-    // barra de tocar, à esquerda da posição, e fica sempre visível.
-    if (foraDoViolao) {
-      (noTeclado ? palco : canto).querySelector('.palco__barra').prepend(controle);
-    } else {
-      canto.after(controle);
-    }
-    controle.classList.toggle('controle--embutido', foraDoViolao);
+    // Sem barra, o transporte é a mesma pílula flutuante nas três telas. No teclado
+    // e na voz ela fica sempre à mão; no violão, só quando "Rolagem" a chama.
+    // No teclado e na voz o transporte está sempre lá: não há o que fechar.
+    controle.classList.toggle('controle--fixo', foraDoViolao);
     controle.hidden = !foraDoViolao;
     botaoRolagem.hidden = foraDoViolao;
     botaoSom.hidden = foraDoViolao || !colunasDaMusica.some((c) => c.ritmo);
@@ -740,6 +736,7 @@
       tocando = true;
       tocar.classList.add('tocando');
       tocar.setAttribute('aria-label', 'Pausar');
+      acordar();
       return;
     }
     if (noFim()) pista.scrollLeft = 0;
@@ -758,6 +755,7 @@
     resto = 0;
     tocar.classList.add('tocando');
     tocar.setAttribute('aria-label', 'Pausar rolagem');
+    acordar();
     quadro = requestAnimationFrame(passo);
   }
 
@@ -770,6 +768,7 @@
     cancelAnimationFrame(quadro);
     tocar.classList.remove('tocando');
     tocar.setAttribute('aria-label', 'Iniciar rolagem');
+    acordar();
   }
 
   function definirVelocidade(valor) {
@@ -988,11 +987,12 @@
     if (!botao) return;
     location.hash = musicaAtual.id + (botao.dataset.instrumento === 'violao' ? '' : '/' + botao.dataset.instrumento);
   });
-  /* ---------- Ajustes e "Saiba mais" ----------
+  /* ---------- "Saiba mais" ----------
    *
-   * A barra de tocar guarda só o transporte, a posição e o volume. O resto — modo,
-   * dedos, oitava, guia, acompanhamento, edição — mora no painel de ajustes de cada
-   * tela, e o texto que antes ficava no rodapé mora na folha, uma seção por tela.
+   * Sem barra, cada controle mora junto do que ele muda: a posição é o fio no alto do
+   * palco, o transporte é a pílula flutuante, a guia fica ao lado da régua de alturas,
+   * o acompanhamento na faixa dele e a leitura das notas ao pé do teclado. O que
+   * sobra é explicação, e explicação mora na folha — uma seção por tela.
    */
   const folha = document.getElementById('folha-ajuda');
   const botaoAjuda = document.getElementById('ajuda');
@@ -1000,52 +1000,12 @@
   const NOMES_DA_TELA = { inicio: 'Lista de músicas', violao: 'Violão', teclado: 'Teclado', voz: 'Voz' };
   let telaAtual = 'inicio';
 
-  /* Guarda em que tela estamos: é o que a folha e os ajustes seguem. */
+  /* Guarda em que tela estamos: é o que a folha segue. */
   function definirTela(qual) {
     telaAtual = qual;
-    fecharAjustes();
     if (!folha.hidden) mostrarFolha(true);
+    acordar();
   }
-
-  function painelDaTela() {
-    return document.getElementById('ajustes-' + telaAtual);
-  }
-
-  function fecharAjustes() {
-    document.querySelectorAll('.ajustes').forEach((painel) => { painel.hidden = true; });
-    document.querySelectorAll('.chip[aria-controls]').forEach((botao) => {
-      botao.setAttribute('aria-expanded', 'false');
-    });
-  }
-
-  /*
-   * O painel nasce logo abaixo da barra e nunca passa do fim da janela: sem isso,
-   * numa tela baixa ele sairia pela parte de baixo e o fim da lista ficaria fora.
-   */
-  function abrirAjustes(botao) {
-    const painel = document.getElementById(botao.getAttribute('aria-controls'));
-    if (!painel) return;
-    const barra = botao.closest('.palco__barra');
-    const tela = painel.offsetParent || document.body;
-    const base = barra.getBoundingClientRect().bottom - tela.getBoundingClientRect().top;
-    painel.style.setProperty('--topo-ajustes', base + 8 + 'px');
-    painel.style.setProperty('--alt-ajustes', Math.max(180, window.innerHeight - barra.getBoundingClientRect().bottom - 24) + 'px');
-    painel.hidden = false;
-    botao.setAttribute('aria-expanded', 'true');
-  }
-
-  document.addEventListener('click', (e) => {
-    const abre = e.target.closest('.chip[aria-controls]');
-    if (abre) {
-      const estavaAberto = abre.getAttribute('aria-expanded') === 'true';
-      fecharAjustes();
-      if (!estavaAberto) abrirAjustes(abre);
-      return;
-    }
-    // "Saiba mais", no fim da lista de ajustes
-    if (e.target.closest('[data-saiba]')) { fecharAjustes(); mostrarFolha(true); return; }
-    if (!e.target.closest('.ajustes')) fecharAjustes();
-  });
 
   function mostrarFolha(mostrar) {
     folha.hidden = !mostrar;
@@ -1053,7 +1013,7 @@
     if (!mostrar) return;
     secoesDaFolha.forEach((secao) => { secao.hidden = secao.dataset.tela !== telaAtual; });
     document.getElementById('folha-titulo').textContent = 'Saiba mais · ' + (NOMES_DA_TELA[telaAtual] || '');
-    folha.querySelector('#folha-fechar').focus();
+    document.getElementById('folha-fechar').focus();
   }
 
   botaoAjuda.addEventListener('click', () => mostrarFolha(folha.hidden));
@@ -1061,13 +1021,52 @@
     mostrarFolha(false);
     botaoAjuda.focus();
   });
-
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape') return;
-    if (!folha.hidden) { mostrarFolha(false); botaoAjuda.focus(); return; }
-    const aberto = painelDaTela();
-    if (aberto && !aberto.hidden) fecharAjustes();
+    if (e.key === 'Escape' && !folha.hidden) { mostrarFolha(false); botaoAjuda.focus(); }
   });
+
+  /* ---------- Sossego: os controles somem enquanto a música anda ----------
+   *
+   * Flutuando sobre o palco, eles tapariam notas. Então seguem a regra de qualquer
+   * tocador de vídeo: enquanto a música anda e ninguém mexe no mouse, eles desaparecem;
+   * qualquer movimento, toque, tecla ou pausa os traz de volta. O fio da posição fica,
+   * porque é fino e é o que diz onde a música está.
+   */
+  const ESPERA_ATE_SUMIR = 2600;
+  const app = document.querySelector('.app');
+  let contagemDoSossego = null;
+
+  function acordar() {
+    app.classList.remove('app--quieto');
+    clearTimeout(contagemDoSossego);
+    // Parado, os controles ficam: não há o que tapar que o usuário não possa reler.
+    if (!tocando || instrumento === 'violao') return;
+    contagemDoSossego = setTimeout(sossegar, ESPERA_ATE_SUMIR);
+  }
+
+  /*
+   * Só o foco do teclado segura os controles em cena. O do mouse não serve: clicar em
+   * "tocar" deixa o foco no próprio botão, e tratar isso como uso prenderia os
+   * controles para sempre — justo na hora em que eles deviam sair da frente.
+   */
+  function pelaTecla(elemento) {
+    try { return elemento.matches(':focus-visible'); } catch (erro) { return false; }
+  }
+
+  function sossegar() {
+    if (!tocando || instrumento === 'violao') return;
+    const foco = document.activeElement;
+    const emUso = !folha.hidden ||
+      Boolean(foco && foco.closest('.flutua, .controle, .regua') && pelaTecla(foco));
+    // Em uso, não some: volta a perguntar mais tarde, em vez de desistir.
+    if (emUso) { contagemDoSossego = setTimeout(sossegar, ESPERA_ATE_SUMIR); return; }
+    app.classList.add('app--quieto');
+  }
+
+  ['pointermove', 'pointerdown', 'keydown', 'wheel', 'focusin'].forEach((evento) => {
+    document.addEventListener(evento, acordar, { passive: true });
+  });
+  window.Cifras = Object.assign(window.Cifras || {}, { acordar: acordar });
 
   montarInicio();
   window.addEventListener('hashchange', mostrarMusicaDoEndereco);
