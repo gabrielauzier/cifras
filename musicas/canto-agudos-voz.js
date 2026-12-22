@@ -173,6 +173,14 @@
   titulo: 'Técnica 1 — "nem" na escala',
   artista: 'Raphael Begosso',
   tom: 'Lá2 subindo até Mib4 e voltando',
+  // Render do OpenUtau (voz Umidaji, fonemizador DIFFS PT), de aquecimento/tecnica-1.mid.
+  // Único dos seis que saiu com o andamento certo direto: 174,2 s contra 174,1 s da melodia.
+  // Medido: o som começa 106 ms antes da primeira nota, e isso é o "n" de "nem" entrando
+  // antes do tempo, como um cantor faz — a vogal é que cai na nota. Por isso não há
+  // deslocamento a declarar. O Aquecimento 1, que começa em vogal, dá só 8 ms.
+  // O arquivo fica só nesta máquina: a licença da voz não permite redistribuí-la.
+  audio: 'canto-tecnica-1-voz.wav',
+  audioRotulo: 'Voz cantada',
   // O compasso 1 do teclado começa em 0 s; um passo dele é um tempo, 0.392157 s a 153 bpm.
   acompanhamento: { teclado: { inicio: 0, passo: 0.392157, transpor: 0 } },
   notas: [
@@ -222,6 +230,14 @@
   titulo: 'Técnica 2 — "nem" no arpejo',
   artista: 'Raphael Begosso',
   tom: 'Lá2 subindo até Sib3 e voltando',
+  // Render do OpenUtau (voz Umidaji, fonemizador DIFFS PT), de tecnica-2.mid.
+  // Saiu 3,4% lento, pela armadilha do projeto em 153 bpm, e foi corrigido com
+  // ffmpeg -filter:a atempo=1.034146, que acelera sem mexer na altura: 102,488 s
+  // contra os 102,5 s da melodia. A pronúncia já tinha sido aprovada de ouvido.
+  // O som começa 139 ms antes da primeira nota: é o "n" entrando, como na Técnica 1.
+  // O arquivo fica só nesta máquina: a licença da voz não permite redistribuí-la.
+  audio: 'canto-tecnica-2-voz.wav',
+  audioRotulo: 'Voz cantada',
   // O compasso 1 do teclado começa em 0 s; um passo dele é um tempo, 0.379747 s a 158 bpm.
   acompanhamento: { teclado: { inicio: 0, passo: 0.379747, transpor: 0 } },
   notas: [
