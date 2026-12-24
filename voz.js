@@ -19,7 +19,7 @@ window.Voz = (function () {
   const RESPIRO = 0.8;   // pausa, em segundos, a partir da qual começa uma frase nova
   const SVG = 'http://www.w3.org/2000/svg';
 
-  const tela = document.getElementById('canto');
+  const tela = document.querySelector('.app');
   const corpo = document.getElementById('voz-corpo');
   const rolo = document.getElementById('voz-rolo');
   const camada = document.getElementById('voz-notas');
@@ -105,7 +105,7 @@ window.Voz = (function () {
     comAcomp = Boolean(encaixe && teclado && window.Notacao);
     // A barra do acompanhamento some só quando não há nem teclado nem gravação.
     corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp && !encaixeGravado);
-    tela.classList.toggle('canto--sem-acomp', !comAcomp && !encaixeGravado);
+    tela.classList.toggle('app--sem-acomp', !comAcomp && !encaixeGravado);
     if (!comAcomp) return;
 
     const transpor = encaixe.transpor || 0;
@@ -139,7 +139,7 @@ window.Voz = (function () {
     teclas = {};
     acesasAcomp = new Set();
     corpo.classList.toggle('canto__corpo--acomp-no-fundo', comAcomp && editando);
-    tela.classList.toggle('canto--acomp-no-fundo', comAcomp && editando);
+    tela.classList.toggle('app--acomp-no-fundo', comAcomp && editando);
     if (!comAcomp) return;
     if (editando) desenharAcompanhamentoNaGrade();
     else desenharFaixaDoAcompanhamento();
@@ -1144,7 +1144,7 @@ window.Voz = (function () {
       : 'Sem acompanhamento: só a guia da voz toca.';
     // Sem notas de teclado, o teclado em pé ao lado da faixa não tem o que acender.
     corpo.classList.toggle('canto__corpo--acomp-gravado', noGravado || !comAcomp);
-    tela.classList.toggle('canto--acomp-gravado', noGravado || !comAcomp);
+    tela.classList.toggle('app--acomp-gravado', noGravado || !comAcomp);
     if (!acompLigado && audio) {
       pianos.forEach((voz) => voz.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.03));
     }
@@ -1321,10 +1321,21 @@ window.Voz = (function () {
 
   const nomeDaNota = (midi) => NOMES[midi % 12] + ' ' + (Math.floor(midi / 12) - 1);
 
+  /*
+   * As ilhas de controle do alto pousam logo abaixo da barra do editor. A altura dela
+   * muda quando os campos quebram linha, então é medida em vez de chutada.
+   */
+  function medirEditor() {
+    if (!editor) return;
+    canto.style.setProperty('--alto-editor', editando ? editor.offsetHeight + 'px' : '0px');
+  }
+  window.addEventListener('resize', medirEditor);
+
   function atualizarEditor() {
     if (!editor) return;
     canto.classList.toggle('canto--editando', editando);
     editor.hidden = !editando;
+    medirEditor();
     botaoEditar.setAttribute('aria-pressed', String(editando));
     const tem = Boolean(selecionada);
     editor.querySelectorAll('[data-precisa-nota]').forEach((campo) => { campo.disabled = !tem; });

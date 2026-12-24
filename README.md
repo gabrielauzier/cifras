@@ -14,8 +14,9 @@ Abra o `index.html` no navegador. Não há instalação, dependências nem etapa
 - Escolha a música no seletor do topo.
 - No violão, a roda do mouse rola a página na horizontal, e o botão "Rolagem" abre a rolagem automática.
 - O alternador do topo mostra só os instrumentos que a música tem, e some quando ela tem um só.
-- A barra do teclado e da voz guarda só o que se mexe com a música andando: tocar, velocidade, posição e volume. O resto — modo, dedo sugerido, oitava, timbre da guia, acompanhamento e edição — fica no botão **Ajustes**, no fim da barra.
-- O **?** do topo abre o "Saiba mais" da tela em que você está: como ler, como navegar e os créditos dos sons.
+- O teclado e a voz não têm barra de controles: a posição é um fio no alto do palco, o transporte é a pílula flutuante, e cada ajuste fica junto do que ele muda — oitava e timbre da guia ao lado da régua de alturas, acompanhamento na faixa dele, modo e dedo sugerido ao pé do teclado desenhado.
+- Com a música andando e ninguém mexendo no mouse, esses controles somem depois de 2,6 s e a tela fica inteira para as notas. Qualquer movimento, toque, tecla ou pausa traz todos de volta; o fio da posição nunca sai.
+- O **?** do topo abre o "Saiba mais" da tela em que você está: como ler, como navegar, a legenda das cores e os créditos dos sons.
 
 O endereço guarda a música e o instrumento, por exemplo `#all-of-me/teclado`. Sem o instrumento, abre no primeiro que a música tem: `#here-without-you` no violão, `#canto-aquecimento-1` no teclado.
 
