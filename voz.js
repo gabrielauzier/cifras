@@ -19,6 +19,7 @@ window.Voz = (function () {
   const RESPIRO = 0.8;   // pausa, em segundos, a partir da qual começa uma frase nova
   const SVG = 'http://www.w3.org/2000/svg';
 
+  const tela = document.getElementById('canto');
   const corpo = document.getElementById('voz-corpo');
   const rolo = document.getElementById('voz-rolo');
   const camada = document.getElementById('voz-notas');
@@ -104,6 +105,7 @@ window.Voz = (function () {
     comAcomp = Boolean(encaixe && teclado && window.Notacao);
     // A barra do acompanhamento some só quando não há nem teclado nem gravação.
     corpo.classList.toggle('canto__corpo--sem-acomp', !comAcomp && !encaixeGravado);
+    tela.classList.toggle('canto--sem-acomp', !comAcomp && !encaixeGravado);
     if (!comAcomp) return;
 
     const transpor = encaixe.transpor || 0;
@@ -137,6 +139,7 @@ window.Voz = (function () {
     teclas = {};
     acesasAcomp = new Set();
     corpo.classList.toggle('canto__corpo--acomp-no-fundo', comAcomp && editando);
+    tela.classList.toggle('canto--acomp-no-fundo', comAcomp && editando);
     if (!comAcomp) return;
     if (editando) desenharAcompanhamentoNaGrade();
     else desenharFaixaDoAcompanhamento();
@@ -1141,6 +1144,7 @@ window.Voz = (function () {
       : 'Sem acompanhamento: só a guia da voz toca.';
     // Sem notas de teclado, o teclado em pé ao lado da faixa não tem o que acender.
     corpo.classList.toggle('canto__corpo--acomp-gravado', noGravado || !comAcomp);
+    tela.classList.toggle('canto--acomp-gravado', noGravado || !comAcomp);
     if (!acompLigado && audio) {
       pianos.forEach((voz) => voz.envelope.gain.setTargetAtTime(0.0001, audio.currentTime, 0.03));
     }
@@ -1206,8 +1210,6 @@ window.Voz = (function () {
 
   let arrasto = null;
   rolo.addEventListener('pointerdown', (e) => {
-    // Os controles do acompanhamento ficam dentro do rolo: neles, o clique é do controle.
-    if (e.target.closest('.acomp__barra')) return;
     const ficha = e.target.closest('.canto__ficha');
     if (ficha) {
       const daFicha = notas.find((n) => n.ficha === ficha);

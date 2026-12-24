@@ -434,7 +434,6 @@
   function mostrarInstrumento(qual) {
     pausar();
     inicio.hidden = true;
-    rodapeInicio.hidden = true;
     seletorCaixa.hidden = false;
     botaoVoltar.hidden = false;
     const violao = temViolao(musicaAtual);
@@ -464,14 +463,12 @@
     nav.hidden = foraDoViolao;
     palco.hidden = !noTeclado;
     canto.hidden = !naVoz;
-    document.getElementById('rodape-violao').hidden = foraDoViolao;
-    document.getElementById('rodape-teclado').hidden = !noTeclado;
-    document.getElementById('rodape-voz').hidden = !naVoz;
+    definirTela(instrumento);
 
-    // No teclado e na voz, a caixa flutuante cobriria as notas: o controle vai
-    // para a barra de posição e fica sempre visível.
+    // No teclado e na voz, a caixa flutuante cobriria as notas: o controle abre a
+    // barra de tocar, à esquerda da posição, e fica sempre visível.
     if (foraDoViolao) {
-      (noTeclado ? palco : canto).querySelector('.palco__barra').appendChild(controle);
+      (noTeclado ? palco : canto).querySelector('.palco__barra').prepend(controle);
     } else {
       canto.after(controle);
     }
@@ -833,7 +830,6 @@
   const listaInicio = document.getElementById('inicio-lista');
   const chipsInicio = document.getElementById('inicio-chips');
   const resumoInicio = document.getElementById('inicio-resumo');
-  const rodapeInicio = document.getElementById('rodape-inicio');
   const botaoVoltar = document.getElementById('voltar');
   const seletorCaixa = document.getElementById('seletor-caixa');
 
@@ -949,10 +945,7 @@
     botaoSom.hidden = true;
     botaoTimbre.hidden = true;
     controle.hidden = true;
-    rodapeInicio.hidden = false;
-    document.getElementById('rodape-violao').hidden = true;
-    document.getElementById('rodape-teclado').hidden = true;
-    document.getElementById('rodape-voz').hidden = true;
+    definirTela('inicio');
     document.getElementById('titulo').textContent = 'Cifras';
     document.getElementById('subtitulo').textContent = 'Escolha a música e o instrumento para abrir a tela de tocar.';
     document.title = 'Cifras';
@@ -995,6 +988,87 @@
     if (!botao) return;
     location.hash = musicaAtual.id + (botao.dataset.instrumento === 'violao' ? '' : '/' + botao.dataset.instrumento);
   });
+  /* ---------- Ajustes e "Saiba mais" ----------
+   *
+   * A barra de tocar guarda só o transporte, a posição e o volume. O resto — modo,
+   * dedos, oitava, guia, acompanhamento, edição — mora no painel de ajustes de cada
+   * tela, e o texto que antes ficava no rodapé mora na folha, uma seção por tela.
+   */
+  const folha = document.getElementById('folha-ajuda');
+  const botaoAjuda = document.getElementById('ajuda');
+  const secoesDaFolha = folha.querySelectorAll('[data-tela]');
+  const NOMES_DA_TELA = { inicio: 'Lista de músicas', violao: 'Violão', teclado: 'Teclado', voz: 'Voz' };
+  let telaAtual = 'inicio';
+
+  /* Guarda em que tela estamos: é o que a folha e os ajustes seguem. */
+  function definirTela(qual) {
+    telaAtual = qual;
+    fecharAjustes();
+    if (!folha.hidden) mostrarFolha(true);
+  }
+
+  function painelDaTela() {
+    return document.getElementById('ajustes-' + telaAtual);
+  }
+
+  function fecharAjustes() {
+    document.querySelectorAll('.ajustes').forEach((painel) => { painel.hidden = true; });
+    document.querySelectorAll('.chip[aria-controls]').forEach((botao) => {
+      botao.setAttribute('aria-expanded', 'false');
+    });
+  }
+
+  /*
+   * O painel nasce logo abaixo da barra e nunca passa do fim da janela: sem isso,
+   * numa tela baixa ele sairia pela parte de baixo e o fim da lista ficaria fora.
+   */
+  function abrirAjustes(botao) {
+    const painel = document.getElementById(botao.getAttribute('aria-controls'));
+    if (!painel) return;
+    const barra = botao.closest('.palco__barra');
+    const tela = painel.offsetParent || document.body;
+    const base = barra.getBoundingClientRect().bottom - tela.getBoundingClientRect().top;
+    painel.style.setProperty('--topo-ajustes', base + 8 + 'px');
+    painel.style.setProperty('--alt-ajustes', Math.max(180, window.innerHeight - barra.getBoundingClientRect().bottom - 24) + 'px');
+    painel.hidden = false;
+    botao.setAttribute('aria-expanded', 'true');
+  }
+
+  document.addEventListener('click', (e) => {
+    const abre = e.target.closest('.chip[aria-controls]');
+    if (abre) {
+      const estavaAberto = abre.getAttribute('aria-expanded') === 'true';
+      fecharAjustes();
+      if (!estavaAberto) abrirAjustes(abre);
+      return;
+    }
+    // "Saiba mais", no fim da lista de ajustes
+    if (e.target.closest('[data-saiba]')) { fecharAjustes(); mostrarFolha(true); return; }
+    if (!e.target.closest('.ajustes')) fecharAjustes();
+  });
+
+  function mostrarFolha(mostrar) {
+    folha.hidden = !mostrar;
+    botaoAjuda.setAttribute('aria-expanded', String(mostrar));
+    if (!mostrar) return;
+    secoesDaFolha.forEach((secao) => { secao.hidden = secao.dataset.tela !== telaAtual; });
+    document.getElementById('folha-titulo').textContent = 'Saiba mais · ' + (NOMES_DA_TELA[telaAtual] || '');
+    folha.querySelector('#folha-fechar').focus();
+  }
+
+  botaoAjuda.addEventListener('click', () => mostrarFolha(folha.hidden));
+  document.getElementById('folha-fechar').addEventListener('click', () => {
+    mostrarFolha(false);
+    botaoAjuda.focus();
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape') return;
+    if (!folha.hidden) { mostrarFolha(false); botaoAjuda.focus(); return; }
+    const aberto = painelDaTela();
+    if (aberto && !aberto.hidden) fecharAjustes();
+  });
+
   montarInicio();
   window.addEventListener('hashchange', mostrarMusicaDoEndereco);
   mostrarMusicaDoEndereco();
